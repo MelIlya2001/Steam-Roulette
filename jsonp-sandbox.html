@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://api.steampowered.com; connect-src 'none'; img-src 'none'; style-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Steam API bridge</title>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  var API_ORIGIN = 'https://api.steampowered.com';
+  var seq = 0;
+  var timeouts = new WeakMap();
+
+  function reply(id, ok, data, code) {
+    var message = { type: 'response', id: id, ok: ok };
+    if (ok) message.data = data;
+    else message.error = { code: code || 'unknown' };
+    try { window.parent.postMessage(message, '*'); } catch (e) { /* ignore */ }
+  }
+
+  function finish(id, cleanup, ok, data, code) {
+    cleanup();
+    reply(id, ok, data, code);
+  }
+
+  function request(data) {
+    var id = data.id;
+    var url = data.url;
+    var params = data.params;
+    if (typeof id !== 'string' || typeof url !== 'string' || !params || typeof params !== 'object') {
+      reply(id, false, null, 'bad-request');
+      return;
+    }
+    var parsed;
+    try { parsed = new URL(url); } catch (e) {
+      reply(id, false, null, 'bad-url');
+      return;
+    }
+    if (parsed.origin !== API_ORIGIN) {
+      reply(id, false, null, 'bad-origin');
+      return;
+    }
+
+    var callbackName = '__sr_jsonp_' + Date.now().toString(36) + '_' + (++seq);
+    var settled = false;
+    var script = document.createElement('script');
+    var timer = setTimeout(function () {
+      finish(id, cleanup, false, null, 'timeout');
+    }, 20000);
+
+    function cleanup() {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    window[callbackName] = function (payload) {
+      finish(id, cleanup, true, payload, null);
+    };
+
+    try {
+      for (var key in params) {
+        if (!Object.prototype.hasOwnProperty.call(params, key)) continue;
+        var value = params[key];
+        if (value === null || value === undefined) continue;
+        if (typeof value === 'object') {
+          finish(id, cleanup, false, null, 'bad-param');
+          return;
+        }
+        parsed.searchParams.set(key, String(value));
+      }
+      parsed.searchParams.set('format', 'json');
+      parsed.searchParams.set('jsonp', callbackName);
+    } catch (e) {
+      finish(id, cleanup, false, null, 'bad-param');
+      return;
+    }
+
+    script.async = true;
+    script.referrerPolicy = 'no-referrer';
+    script.src = parsed.href;
+    script.onerror = function () {
+      finish(id, cleanup, false, null, 'network');
+    };
+    script.onload = function () {
+      // Колбэк должен выполниться до onload. Если его нет — Steam вернул не JSONP
+      // (например, 403 из-за неверного ключа).
+      if (!settled) finish(id, cleanup, false, null, 'no-callback');
+    };
+    document.head.appendChild(script);
+  }
+
+  window.addEventListener('message', function (event) {
+    if (event.source !== window.parent) return;
+    var data = event.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'ping') {
+      try { window.parent.postMessage({ type: 'ready' }, '*'); } catch (e) { /* ignore */ }
+      return;
+    }
+    if (data.type !== 'request') return;
+    request(data);
+  });
+
+  try { window.parent.postMessage({ type: 'ready' }, '*'); } catch (e) { /* ignore */ }
+})();
+</script>
+</body>
+</html>

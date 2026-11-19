@@ -1,0 +1,44 @@
+export const RIBBON_LENGTH = 48;
+export const WINNER_INDEX = 40;
+
+function shuffle(list, rng) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export function pickWinners(pool, mode, packSize, rng = Math.random) {
+  if (!Array.isArray(pool) || pool.length === 0) return [];
+  if (mode === 'single') return [pool[Math.floor(rng() * pool.length)]];
+  const requested = Math.max(2, Math.min(Number(packSize) || 5, pool.length));
+  return shuffle(pool, rng).slice(0, requested);
+}
+
+export function buildRibbon(pool, winner, rng = Math.random, length = RIBBON_LENGTH, winnerIndex = WINNER_INDEX) {
+  if (!Array.isArray(pool) || pool.length === 0) return [];
+  if (!winner) return [];
+  const cells = [];
+  const shuffled = shuffle(pool, rng);
+  for (let i = 0; i < length; i++) {
+    if (i === winnerIndex) {
+      cells.push(winner);
+    } else {
+      cells.push(shuffled[i % shuffled.length]);
+    }
+  }
+  return cells;
+}
+
+export function modeSummary(mode, winners) {
+  const count = winners.length;
+  if (mode === 'pack-all') return `Закрыть все ${count}`;
+  if (mode === 'pack-one') return `Закрыть любое из ${count}`;
+  return 'Одно достижение';
+}
+
+export function winnerKey(winner) {
+  return winner?.apiName || winner?.name || '';
+}

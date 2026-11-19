@@ -1,0 +1,10 @@
+# Local tooling and OS files
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local secrets and exported data
+*.local
+.env
+steam-roulette-*.json

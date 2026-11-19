@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ru" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Steam Roulette — рулетка достижений Steam</title>
+  <meta name="description" content="Рулетка достижений Steam: выбери игру, закрути случайный вызов и закрывай достижения. Вход через Steam, все личные данные хранятся только в браузере.">
+  <meta name="theme-color" content="#080b18">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://cdn.cloudflare.steamstatic.com https://shared.cloudflare.steamstatic.com https://community.cloudflare.steamstatic.com https://store.cloudflare.steamstatic.com https://avatars.fastly.steamstatic.com https://avatars.cloudflare.steamstatic.com https://avatars.akamai.steamstatic.com https://community.akamai.steamstatic.com https://shared.akamai.steamstatic.com https://steamcdn-a.akamaihd.net https://media.steampowered.com https://store.steampowered.com; connect-src 'self'; frame-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Steam Roulette — рулетка достижений Steam">
+  <meta property="og:description" content="Случайный вызов из твоей библиотеки Steam. Всё считается и хранится локально.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/login.css">
+  <link rel="stylesheet" href="css/roulette.css">
+  <link rel="stylesheet" href="css/views.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" hidden aria-hidden="true" focusable="false">
+    <symbol id="i-steam" viewBox="0 0 24 24"><path fill="currentColor" d="M11.98 0C5.68 0 .51 4.86 0 11.02l6.45 2.67a3.4 3.4 0 0 1 1.93-.6c.11 0 .21 0 .31.02l2.87-4.16v-.06a4.55 4.55 0 1 1 4.55 4.55h-.1l-4.1 2.93v.26a3.41 3.41 0 1 1-6.79-.5L0 13.84C.51 20.02 5.66 24 11.98 24 18.63 24 24 18.63 24 12S18.63 0 11.98 0ZM5.58 18.24l1.47.6a2.55 2.55 0 0 0 3.32-1.34 2.56 2.56 0 0 0-1.35-3.32c-.64-.28-1.35-.29-1.94-.03l1.51.63a1.88 1.88 0 0 1-1.46 3.46l-1.55-.64 0 .64Zm12.36-.16a3.41 3.41 0 1 0-6.83.01 3.41 3.41 0 0 0 6.83-.01Zm-6.83 0a1.88 1.88 0 1 1 3.77 0 1.88 1.88 0 0 1-3.77 0Z"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v5a4 4 0 0 1-8 0V3Z"/><path d="M8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3M12 12v5M8 21h8M9 17h6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.2 7.6 8 9 4.8-1.4 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 21h16"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a5 5 0 0 1 4.5 7.2l-1.2 2.5A2.2 2.2 0 0 1 16.4 18l-1.6-2H9.2L7.6 18a2.2 2.2 0 0 1-3.9-.3l-1.2-2.5A5 5 0 0 1 7 8Z"/><path d="M8 11v4M6 13h4M16.5 12h.01M18.5 14h.01"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.2 18a1.8 1.8 0 0 0 1.6 2.7h16.4a1.8 1.8 0 0 0 1.6-2.7L13.7 3.9a1.9 1.9 0 0 0-3.4 0Z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  </svg>
+
+  <div class="boot-screen" id="bootScreen" role="status" aria-live="polite">
+    <div class="boot-screen__logo" aria-hidden="true">🎰</div>
+    <div class="spinner" aria-hidden="true"></div>
+    <p>Загружаем локальные данные…</p>
+  </div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container header__inner">
+      <a class="brand" href="#/roulette" aria-label="Steam Roulette — на главную">
+        <span class="brand__mark" aria-hidden="true">🎰</span>
+        <span class="brand__text">Steam <strong>Roulette</strong></span>
+      </a>
+      <nav class="main-nav" id="mainNav" aria-label="Основная навигация" hidden>
+        <a class="nav-link" href="#/roulette" data-route="roulette"><span aria-hidden="true">🎯</span><span>Рулетка</span></a>
+        <a class="nav-link" href="#/achievements" data-route="achievements"><span aria-hidden="true">🏆</span><span>Ачивки</span></a>
+        <a class="nav-link" href="#/stats" data-route="stats"><span aria-hidden="true">📊</span><span>Статистика</span></a>
+        <a class="nav-link" href="#/history" data-route="history"><span aria-hidden="true">📜</span><span>История</span></a>
+      </nav>
+      <div class="header__actions" id="headerActions"></div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ==================== LOGIN ==================== -->
+    <section id="view-login" class="view view--login" hidden>
+      <div class="container login-hero">
+        <div class="login-hero__copy">
+          <span class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Local-first · без рекламы и трекеров</span>
+          <h1>Закрути своё следующее <span class="text-gradient">достижение</span></h1>
+          <p class="lead">Рулетка выбирает, какое достижение Steam закрыть следующим. Вызов, таймер, история и статистика — всё остаётся на твоём устройстве.</p>
+
+          <div class="login-actions">
+            <button class="btn btn--steam btn--lg" id="btnSteamLogin" type="button">
+              <svg class="icon icon--fill" aria-hidden="true"><use href="#i-steam"/></svg>
+              Войти с помощью Steam
+            </button>
+            <button class="btn btn--ghost btn--lg" id="btnDemo" type="button" hidden>
+              <span aria-hidden="true">✨</span> Посмотреть демо
+            </button>
+          </div>
+          <p class="fineprint">Вход происходит на стороне Steam. Пароль не передаётся сайту. Для загрузки библиотеки понадобится бесплатный Steam Web API ключ — он тоже останется в браузере.</p>
+
+          <details class="login-fallback">
+            <summary>Не получается войти? Ввести Steam ID вручную</summary>
+            <form class="fallback-form" id="manualLoginForm">
+              <label for="manualSteamId">SteamID64 или ссылка на профиль</label>
+              <div class="input-row">
+                <input id="manualSteamId" name="steamid" type="text" inputmode="numeric" autocomplete="off" placeholder="76561198000000000">
+                <button class="btn btn--ghost" type="submit">Продолжить</button>
+              </div>
+              <p class="hint">Поддерживается только числовой SteamID64 или ссылка вида <code>steamcommunity.com/profiles/765…</code>. Это резервный способ на случай, если OpenID недоступен.</p>
+            </form>
+          </details>
+        </div>
+
+        <div class="login-hero__visual" aria-hidden="true">
+          <div class="wheel-art">
+            <div class="wheel-art__pointer"></div>
+            <div class="wheel-art__disc">
+              <div class="wheel-art__ticks"></div>
+              <div class="wheel-art__hub"><span>🏆</span></div>
+            </div>
+            <div class="float-card float-card--one"><span class="float-card__emoji">🔥</span><span><b>Rare find</b><small>2,3% игроков</small></span></div>
+            <div class="float-card float-card--two"><span class="float-card__emoji">✅</span><span><b>+1 achievement</b><small>закрыто</small></span></div>
+            <div class="float-card float-card--three"><span class="float-card__emoji">⏱️</span><span><b>30:00</b><small>челлендж</small></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container feature-grid">
+        <article class="feature-card">
+          <span class="feature-card__icon" aria-hidden="true">🔐</span>
+          <h2>Вход через Steam OpenID</h2>
+          <p>Никаких паролей и регистрации. Steam подтверждает профиль, а сайт получает только SteamID.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-card__icon" aria-hidden="true">💾</span>
+          <h2>Данные только локально</h2>
+          <p>История, статистика и ачивки сайта хранятся в <code>localStorage</code> и <code>IndexedDB</code> твоего браузера.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-card__icon" aria-hidden="true">🎲</span>
+          <h2>Три режима рулетки</h2>
+          <p>Одно достижение, пачка «закрыть всё» или пачка «закрыть любое». Фильтры по редкости и скрытости.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-card__icon" aria-hidden="true">🛡️</span>
+          <h2>Без сторонних серверов</h2>
+          <p>Запросы идут напрямую в Steam через изолированный JSONP-мост. Ключ не покидает устройство.</p>
+        </article>
+      </div>
+
+      <div class="container security-strip">
+        <div class="security-strip__item"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span><b>Мы не видим</b> твой пароль Steam</span></div>
+        <div class="security-strip__item"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Нет базы данных</b> на сервере</span></div>
+        <div class="security-strip__item"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span><b>Экспорт</b> прогресса в JSON</span></div>
+      </div>
+    </section>
+
+    <!-- ==================== ROULETTE ==================== -->
+    <section id="view-roulette" class="view" hidden>
+      <div class="container">
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Игровая сессия</span>
+            <h1>Рулетка достижений</h1>
+            <p class="page-sub">Выбери одну игру, всю библиотеку или свои коллекции — и доверь выбор удаче.</p>
+          </div>
+          <button class="btn btn--ghost" id="btnRefreshLibrary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Обновить библиотеку</button>
+        </div>
+
+        <section class="card setup-card" id="apiKeyCard" hidden aria-labelledby="apiKeyTitle">
+          <div class="setup-card__head">
+            <span class="setup-card__icon" aria-hidden="true">🔑</span>
+            <div>
+              <h2 id="apiKeyTitle">Подключи Steam Web API</h2>
+              <p>Ключ нужен только для чтения твоей библиотеки и достижений. Он хранится на устройстве и отправляется только Valve.</p>
+            </div>
+          </div>
+          <ol class="setup-steps">
+            <li>Открой <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">steamcommunity.com/dev/apikey <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a> и войди в Steam.</li>
+            <li>В поле домена укажи адрес этого сайта или <code>localhost</code>.</li>
+            <li>Скопируй 32-символьный ключ и вставь его ниже.</li>
+          </ol>
+          <form class="key-form" id="apiKeyForm" novalidate>
+            <label class="field">
+              <span class="field__label">Steam Web API ключ</span>
+              <span class="key-field">
+                <input id="apiKeyInput" type="password" inputmode="text" autocomplete="off" spellcheck="false" maxlength="32" placeholder="00000000000000000000000000000000" aria-describedby="apiKeyHint">
+                <button class="key-field__toggle" id="btnToggleKey" type="button" aria-pressed="false">Показать</button>
+              </span>
+            </label>
+            <label class="check">
+              <input type="checkbox" id="rememberKey">
+              <span>Запомнить ключ на этом устройстве</span>
+            </label>
+            <div class="key-form__actions">
+              <button class="btn" id="btnConnectKey" type="submit">Проверить и подключить</button>
+              <a class="btn btn--ghost" href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">Получить ключ</a>
+            </div>
+          </form>
+          <p class="hint" id="apiKeyHint">Ключ даёт доступ только к публичным данным Steam. Его можно отозвать на той же странице. Не вставляй ключи от чужих аккаунтов.</p>
+          <div class="form-status" id="apiKeyStatus" role="status" hidden></div>
+        </section>
+
+        <div id="activeChallenge"></div>
+
+        <section class="card pool-bar" id="poolBar" hidden aria-labelledby="poolBarTitle">
+          <div class="pool-bar__head">
+            <div class="pool-bar__title">
+              <span class="setup-card__icon" aria-hidden="true">🎲</span>
+              <div>
+                <h2 id="poolBarTitle">Пул игр</h2>
+                <p id="poolBarSummary">Выберите, какие игры участвуют в прокрутке.</p>
+              </div>
+            </div>
+            <button class="btn btn--ghost btn--small" id="btnCollections" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+              Коллекции <span class="chip chip--small" id="collectionsCount">0</span>
+            </button>
+          </div>
+          <div class="pool-bar__controls">
+            <div class="segmented" id="poolSourceGroup" role="group" aria-label="Источник игр для рулетки">
+              <button type="button" data-source="current" aria-pressed="true">Эта игра</button>
+              <button type="button" data-source="all" aria-pressed="false">Все игры <span class="pool-count" id="poolAllCount">0</span></button>
+              <button type="button" data-source="selected" aria-pressed="false">Выбранные <span class="pool-count" id="poolSelectedCount">0</span></button>
+            </div>
+            <select id="poolCollectionSelect" aria-label="Коллекция для пула" hidden></select>
+            <p class="pool-bar__hint" id="poolHint">Рулетка использует достижения выбранной игры.</p>
+          </div>
+        </section>
+
+        <div class="roulette-layout">
+          <aside class="card library" aria-labelledby="libraryTitle">
+            <div class="card__head">
+              <h2 id="libraryTitle"><svg class="icon" aria-hidden="true"><use href="#i-gamepad"/></svg> Библиотека</h2>
+              <span class="chip" id="libraryCount">—</span>
+            </div>
+            <div class="library__controls">
+              <label class="search-field">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                <input id="gameSearch" type="search" placeholder="Поиск игры…" autocomplete="off" aria-label="Поиск игры">
+              </label>
+              <select id="gameSort" aria-label="Сортировка игр">
+                <option value="recent">Недавние</option>
+                <option value="name">По названию</option>
+                <option value="playtime">По времени</option>
+              </select>
+              <select id="libraryCollection" class="library__collection" aria-label="Фильтр по коллекции" hidden></select>
+            </div>
+            <div class="library__pool-actions" id="libraryPoolActions" hidden>
+              <span class="muted">В пуле: <b id="libraryPoolCount">0</b></span>
+              <button class="link-btn" id="btnPoolSelectVisible" type="button">Выбрать видимые</button>
+              <button class="link-btn" id="btnPoolClear" type="button">Снять все</button>
+            </div>
+            <div class="library__list" id="gamesList" aria-live="polite">
+              <div class="library-state">
+                <div class="spinner" aria-hidden="true"></div>
+                <p>Загружаем библиотеку…</p>
+              </div>
+            </div>
+            <button class="btn btn--ghost library__more" id="btnShowMore" type="button" hidden>Показать ещё</button>
+          </aside>
+
+          <section class="card stage" id="stage" aria-labelledby="stageTitle">
+            <div class="stage-empty" id="stageEmpty">
+              <div class="stage-empty__art" aria-hidden="true">🎯</div>
+              <h2 id="stageTitle">Выбери игру</h2>
+              <p>Слева появится список твоих игр. После выбора мы загрузим достижения и соберём пул для рулетки.</p>
+              <div class="stage-empty__hint"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg> Чем больше незакрытых достижений, тем интереснее.</div>
+            </div>
+
+            <div class="stage-content" id="stageContent" hidden>
+              <div class="game-hero">
+                <div class="game-hero__media">
+                  <img id="gameHeroImg" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" hidden>
+                  <div class="game-hero__fallback" id="gameHeroFallback" aria-hidden="true">🎮</div>
+                </div>
+                <div class="game-hero__body">
+                  <span class="eyebrow" id="gameHeroEyebrow">Выбранная игра</span>
+                  <h2 id="gameTitle">—</h2>
+                  <p class="game-hero__meta" id="gameMeta">—</p>
+                </div>
+                <button class="icon-btn" id="btnRefreshAchievements" type="button" title="Обновить достижения" aria-label="Обновить достижения">
+                  <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+                </button>
+              </div>
+
+              <div class="filter-bar">
+                <div class="filter-group">
+                  <span class="filter-label">Статус</span>
+                  <div class="segmented" id="filterStatus" role="group" aria-label="Фильтр по статусу">
+                    <button type="button" data-value="locked" aria-pressed="true">Незакрытые</button>
+                    <button type="button" data-value="unlocked" aria-pressed="false">Закрытые</button>
+                    <button type="button" data-value="all" aria-pressed="false">Все</button>
+                  </div>
+                </div>
+                <label class="filter-group">
+                  <span class="filter-label">Скрытые</span>
+                  <select id="filterHidden">
+                    <option value="all">Все</option>
+                    <option value="visible">Только обычные</option>
+                    <option value="hidden">Только скрытые</option>
+                  </select>
+                </label>
+                <label class="filter-group">
+                  <span class="filter-label">Редкость</span>
+                  <select id="filterRarity">
+                    <option value="all">Любая</option>
+                    <option value="rare">Редкие (&lt;10%)</option>
+                    <option value="common">Частые (&gt;50%)</option>
+                  </select>
+                </label>
+                <div class="pool-info" id="poolInfo">—</div>
+              </div>
+
+              <div class="roulette" id="roulette">
+                <div class="roulette-viewport" id="rouletteViewport">
+                  <div class="roulette-pointer" aria-hidden="true"></div>
+                  <div class="roulette-fade roulette-fade--left" aria-hidden="true"></div>
+                  <div class="roulette-fade roulette-fade--right" aria-hidden="true"></div>
+                  <div class="roulette-track" id="rouletteTrack"></div>
+                  <div class="roulette-placeholder" id="roulettePlaceholder" hidden>Измени фильтры, чтобы в пуле появились достижения.</div>
+                </div>
+                <div class="roulette-controls">
+                  <div class="mode-group" id="modeGroup" role="group" aria-label="Режим рулетки">
+                    <button type="button" data-mode="single" aria-pressed="true">🎯 Одно</button>
+                    <button type="button" data-mode="pack-all" aria-pressed="false">📦 Пачка: все</button>
+                    <button type="button" data-mode="pack-one" aria-pressed="false">🎲 Пачка: одно</button>
+                  </div>
+                  <label class="pack-size" id="packSizeWrap" hidden>Размер <input id="packSize" type="number" min="2" max="20" value="5" inputmode="numeric"></label>
+                  <button class="btn btn--spin" id="btnSpin" type="button">
+                    <svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg> Крутить!
+                  </button>
+                </div>
+              </div>
+
+              <section class="pool-preview" aria-labelledby="poolTitle">
+                <div class="pool-preview__head">
+                  <h3 id="poolTitle">Достижения в пуле</h3>
+                  <span class="muted" id="poolPreviewCount">—</span>
+                </div>
+                <div class="pool-list" id="poolList"></div>
+                <button class="btn btn--ghost pool-preview__more" id="btnTogglePool" type="button" hidden>Показать все</button>
+              </section>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SITE ACHIEVEMENTS ==================== -->
+    <section id="view-achievements" class="view" hidden>
+      <div class="container">
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Локальный прогресс</span>
+            <h1>Достижения сайта</h1>
+            <p class="page-sub">Награды за использование рулетки. Считаются только на этом устройстве.</p>
+          </div>
+        </div>
+        <section class="card achievements-summary">
+          <div class="achievements-summary__top">
+            <div>
+              <span class="achievements-summary__value" id="siteAchEarned">0</span>
+              <span class="muted">из <span id="siteAchTotal">0</span> получено</span>
+            </div>
+            <span class="chip chip--gold" id="siteAchPercent">0%</span>
+          </div>
+          <div class="progress" aria-hidden="true"><span id="siteAchBar"></span></div>
+          <p class="hint">Прогресс хранится в браузере. Очистка данных сайта удалит его — сделай экспорт в настройках профиля.</p>
+        </section>
+        <div class="site-ach-grid" id="siteAchGrid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== STATS ==================== -->
+    <section id="view-stats" class="view" hidden>
+      <div class="container">
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Локальная аналитика</span>
+            <h1>Статистика</h1>
+            <p class="page-sub">Всё, что произошло с рулеткой на этом устройстве.</p>
+          </div>
+          <div class="page-head__actions">
+            <button class="btn btn--ghost" id="btnExportStats" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Экспорт</button>
+            <button class="btn btn--ghost" id="btnImportStats" type="button"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg> Импорт</button>
+          </div>
+        </div>
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="stats-columns">
+          <section class="card">
+            <div class="card__head"><h2>Режимы</h2><span class="muted">прокрутки</span></div>
+            <div class="bars" id="modeBars"></div>
+          </section>
+          <section class="card">
+            <div class="card__head"><h2>Топ игр</h2><span class="muted">по прокруткам</span></div>
+            <div class="top-games" id="topGames"></div>
+          </section>
+        </div>
+        <p class="stats-note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg> Никакие данные не отправляются на сервер. Экспорт создаёт JSON-файл на твоём устройстве.</p>
+      </div>
+    </section>
+
+    <!-- ==================== HISTORY ==================== -->
+    <section id="view-history" class="view" hidden>
+      <div class="container">
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Журнал вызовов</span>
+            <h1>История</h1>
+            <p class="page-sub">Активные, выполненные и снятые вызовы. Последние 100 записей.</p>
+          </div>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <span class="footer__mark" aria-hidden="true">🎰</span>
+        <span>Steam Roulette</span>
+        <span class="footer__version" id="footerVersion"></span>
+      </div>
+      <p class="footer__note">
+        <span class="local-badge"><span class="local-badge__dot" aria-hidden="true"></span> Все личные данные хранятся в этом браузере</span>
+      </p>
+      <div class="footer__links">
+        <a href="https://steamcommunity.com/dev" target="_blank" rel="noopener noreferrer">Steam Web API <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+        <a href="https://steamcommunity.com/my/edit/settings" target="_blank" rel="noopener noreferrer">Приватность Steam <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+  <iframe
+    id="steamBridge"
+    class="steam-bridge"
+    src="jsonp-sandbox.html"
+    sandbox="allow-scripts"
+    referrerpolicy="no-referrer"
+    title="Изолированный Steam API мост"
+    aria-hidden="true"
+    tabindex="-1"
+  ></iframe>
+
+  <!-- ==================== RESULT DIALOG ==================== -->
+  <dialog class="dialog dialog--result" id="resultDialog" aria-labelledby="resultTitle">
+    <div class="dialog__inner">
+      <div class="dialog__head">
+        <div>
+          <span class="eyebrow" id="resultEyebrow">Выпало</span>
+          <h2 id="resultTitle">Достижение</h2>
+          <p class="dialog__sub" id="resultSub">Прими вызов и закрой его в Steam.</p>
+        </div>
+        <button class="icon-btn dialog__close" id="btnCloseResult" type="button" aria-label="Закрыть">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <div class="result-list" id="resultList"></div>
+      <fieldset class="result-options">
+        <legend>Дополнительные условия <span class="muted">(необязательно)</span></legend>
+        <label class="check"><input type="checkbox" id="optTimer"> <span>⏱️ Таймер</span> <input class="timer-input" id="optTimerMinutes" type="number" min="1" max="720" value="30" inputmode="numeric" aria-label="Минуты таймера"> <span class="muted">мин</span></label>
+        <label class="check"><input type="checkbox" id="optNoGuide"> <span>🚫 Без гайдов</span></label>
+        <label class="check"><input type="checkbox" id="optStream"> <span>📺 Стримить процесс</span></label>
+        <label class="check"><input type="checkbox" id="optScreenshot"> <span>📸 Скриншот в конце</span></label>
+        <label class="check"><input type="checkbox" id="optHardcore"> <span>💀 Хардкор</span></label>
+        <label class="check"><input type="checkbox" id="optNoSave"> <span>🚷 Без сохранений</span></label>
+      </fieldset>
+      <p class="dialog__notice" id="resultNotice" hidden></p>
+      <div class="dialog__actions">
+        <button class="btn" id="btnAcceptChallenge" type="button">✅ Принять вызов</button>
+        <button class="btn btn--ghost" id="btnCompleteNow" type="button">🏁 Уже выполнено</button>
+        <button class="btn btn--ghost" id="btnReroll" type="button">🔄 Перекрутить</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ==================== CONFIRM DIALOG ==================== -->
+  <dialog class="dialog dialog--confirm" id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="dialog__inner">
+      <div class="dialog__head">
+        <div>
+          <span class="eyebrow">Подтверждение</span>
+          <h2 id="confirmTitle">Вы уверены?</h2>
+        </div>
+        <button class="icon-btn dialog__close" id="btnConfirmClose" type="button" aria-label="Закрыть">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <p class="dialog__sub" id="confirmMessage"></p>
+      <div class="dialog__actions">
+        <button class="btn btn--danger" id="btnConfirmYes" type="button">Подтвердить</button>
+        <button class="btn btn--ghost" id="btnConfirmNo" type="button">Отмена</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ==================== SETTINGS DIALOG ==================== -->
+  <dialog class="dialog dialog--settings" id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="dialog__inner">
+      <div class="dialog__head">
+        <div>
+          <span class="eyebrow">Профиль и данные</span>
+          <h2 id="settingsTitle">Настройки</h2>
+        </div>
+        <button class="icon-btn dialog__close" id="btnCloseSettings" type="button" aria-label="Закрыть">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <section class="settings-section">
+        <h3>Steam-профиль</h3>
+        <div class="profile-row">
+          <div class="avatar" id="settingsAvatar">?</div>
+          <div class="profile-row__body">
+            <b id="settingsPersona">—</b>
+            <span class="muted" id="settingsSteamId">—</span>
+            <span class="chip chip--small" id="settingsLoginType">OpenID</span>
+          </div>
+          <a class="btn btn--ghost btn--small" id="settingsSteamLink" href="https://steamcommunity.com/" target="_blank" rel="noopener noreferrer" hidden>Профиль <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Steam Web API ключ</h3>
+        <p class="hint" id="settingsKeyStatus">Ключ не подключён.</p>
+        <div class="settings-actions">
+          <button class="btn btn--ghost btn--small" id="btnChangeKey" type="button">Сменить ключ</button>
+          <button class="btn btn--ghost btn--small" id="btnForgetKey" type="button">Забыть ключ</button>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Локальные данные</h3>
+        <p class="hint">Экспорт не содержит API-ключ. Импорт заменяет статистику, историю, ачивки сайта и локальные коллекции.</p>
+        <div class="settings-actions">
+          <button class="btn btn--ghost btn--small" id="btnSettingsExport" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Экспорт JSON</button>
+          <button class="btn btn--ghost btn--small" id="btnSettingsImport" type="button"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg> Импорт JSON</button>
+          <button class="btn btn--danger btn--small" id="btnWipeData" type="button"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg> Удалить всё</button>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Сессия</h3>
+        <div class="settings-actions">
+          <button class="btn btn--ghost btn--small" id="btnLogout" type="button"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Выйти из профиля</button>
+        </div>
+        <p class="hint">Выход удалит сессию, API-ключ и кэш Steam. Статистика, история и коллекции останутся на устройстве.</p>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- ==================== COLLECTIONS DIALOG ==================== -->
+  <dialog class="dialog dialog--collections" id="collectionsDialog" aria-labelledby="collectionsTitle">
+    <div class="dialog__inner">
+      <div class="dialog__head">
+        <div>
+          <span class="eyebrow">Локальные коллекции</span>
+          <h2 id="collectionsTitle">Коллекции игр</h2>
+        </div>
+        <button class="icon-btn dialog__close" id="btnCloseCollections" type="button" aria-label="Закрыть">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <p class="dialog__sub">Steam Web API не отдаёт коллекции Steam, поэтому здесь создаются собственные коллекции. Они хранятся только в этом браузере и экспортируются вместе с данными.</p>
+      <div class="collections-list" id="collectionsList"></div>
+      <form class="collection-form" id="collectionForm">
+        <label class="field">
+          <span class="field__label">Новая коллекция из выбранных игр</span>
+          <input id="collectionName" type="text" maxlength="60" autocomplete="off" placeholder="Например, «Короткие игры»">
+        </label>
+        <button class="btn" id="btnCreateCollection" type="submit">Создать из выбранных (<span id="collectionSelectedCount">0</span>)</button>
+        <p class="form-status" id="collectionStatus" role="status" hidden></p>
+      </form>
+      <p class="hint">Сначала отметьте игры в библиотеке. Коллекцию можно выбрать как источник пула для рулетки.</p>
+    </div>
+  </dialog>
+
+  <input type="file" id="importFileInput" accept="application/json,.json" hidden>
+
+  <noscript>
+    <div class="noscript">Для работы Steam Roulette нужен JavaScript. Включите его и обновите страницу.</div>
+  </noscript>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

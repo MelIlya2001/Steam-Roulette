@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎰 Steam Achievement Roulette</title>
+<style>
+  :root {
+    --bg-0: #0b1020;
+    --bg-1: #141a33;
+    --bg-2: #1c2447;
+    --accent: #00e5ff;
+    --accent-2: #ff2e93;
+    --accent-3: #ffd166;
+    --gold: #ffc857;
+    --text: #e6ecff;
+    --muted: #8a93b8;
+    --success: #3ddc97;
+    --danger: #ff5577;
+    --border: rgba(255,255,255,0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    background: radial-gradient(1200px 800px at 10% -10%, #1a2350 0%, transparent 60%),
+                radial-gradient(1000px 700px at 110% 10%, #3a0f4a 0%, transparent 55%),
+                linear-gradient(180deg, var(--bg-0), #05070f);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    outline: none;
+    transition: transform .15s ease, box-shadow .15s ease, background .2s ease;
+  }
+  button:active { transform: translateY(1px) scale(.99); }
+
+  /* ===== HEADER ===== */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(12px);
+    background: rgba(11,16,32,0.75);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav {
+    max-width: 1280px; margin: 0 auto;
+    padding: 14px 22px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 800; font-size: 20px; letter-spacing: .3px;
+  }
+  .logo-badge {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: conic-gradient(from 180deg, var(--accent), var(--accent-2), var(--accent-3), var(--accent));
+    display: grid; place-items: center;
+    box-shadow: 0 0 24px rgba(0,229,255,.35);
+    font-size: 18px;
+  }
+  .nav-spacer { flex: 1; }
+  .nav-links { display: flex; gap: 8px; }
+  .nav-links button {
+    background: transparent; color: var(--muted);
+    padding: 8px 14px; border-radius: 10px; font-size: 14px;
+  }
+  .nav-links button:hover { color: var(--text); background: rgba(255,255,255,.05); }
+  .nav-links button.active { color: var(--text); background: rgba(0,229,255,.12); box-shadow: inset 0 0 0 1px rgba(0,229,255,.35); }
+
+  /* ===== LAYOUT ===== */
+  main {
+    max-width: 1280px; margin: 0 auto;
+    padding: 28px 22px 80px;
+  }
+  .hero {
+    display: grid; grid-template-columns: 1.2fr .8fr; gap: 24px;
+    margin-bottom: 28px;
+  }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.35);
+  }
+  .card h2 {
+    margin: 0 0 14px; font-size: 18px; letter-spacing: .3px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card h2 .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 12px var(--accent);
+  }
+
+  /* ===== FORM ===== */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; }
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    background: rgba(0,0,0,.35);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 14px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,255,.15);
+  }
+  .btn {
+    background: linear-gradient(135deg, var(--accent), #0099cc);
+    color: #001018; font-weight: 700;
+    padding: 12px 18px; border-radius: 12px; font-size: 14px;
+    box-shadow: 0 8px 24px rgba(0,229,255,.25);
+  }
+  .btn:hover { box-shadow: 0 10px 30px rgba(0,229,255,.4); }
+  .btn.secondary {
+    background: linear-gradient(135deg, #2a3366, #1a2048);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .btn.danger { background: linear-gradient(135deg, var(--danger), #b0204a); color: white; }
+  .btn.gold { background: linear-gradient(135deg, var(--gold), #ff9a3c); color: #2a1700; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  .hint {
+    font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5;
+  }
+  .hint a { text-decoration: underline; }
+
+  /* ===== FILTERS ===== */
+  .filters {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin-top: 14px;
+  }
+  @media (max-width: 900px) { .filters { grid-template-columns: repeat(2, 1fr); } }
+
+  /* ===== GAME LIST ===== */
+  .games-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px; margin-top: 14px;
+    max-height: 420px; overflow-y: auto;
+    padding-right: 6px;
+  }
+  .games-grid::-webkit-scrollbar { width: 8px; }
+  .games-grid::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 8px; }
+
+  .game-tile {
+    background: rgba(255,255,255,.03);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    cursor: pointer;
+    transition: transform .15s, border-color .2s, background .2s;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .game-tile:hover { transform: translateY(-2px); border-color: rgba(0,229,255,.4); }
+  .game-tile.selected {
+    border-color: var(--accent);
+    background: rgba(0,229,255,.08);
+    box-shadow: 0 0 0 1px var(--accent), 0 8px 24px rgba(0,229,255,.2);
+  }
+  .game-tile img {
+    width: 100%; aspect-ratio: 460/215; object-fit: cover;
+    border-radius: 8px; background: #000;
+  }
+  .game-tile .name { font-size: 13px; font-weight: 600; line-height: 1.25; }
+  .game-tile .meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  /* ===== ROULETTE ===== */
+  .roulette-wrap {
+    position: relative;
+    margin-top: 18px;
+    padding: 18px;
+    background: linear-gradient(180deg, rgba(0,0,0,.4), rgba(0,0,0,.2));
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  .roulette-viewport {
+    position: relative;
+    height: 120px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: rgba(0,0,0,.5);
+  }
+  .roulette-pointer {
+    position: absolute; left: 50%; top: 0; bottom: 0;
+    width: 3px; background: var(--accent-2);
+    box-shadow: 0 0 16px var(--accent-2);
+    transform: translateX(-50%);
+    z-index: 3;
+  }
+  .roulette-pointer::before, .roulette-pointer::after {
+    content: ''; position: absolute; left: 50%;
+    width: 14px; height: 14px; background: var(--accent-2);
+    transform: translateX(-50%) rotate(45deg);
+    box-shadow: 0 0 16px var(--accent-2);
+  }
+  .roulette-pointer::before { top: -4px; }
+  .roulette-pointer::after { bottom: -4px; }
+  .roulette-track {
+    position: absolute; top: 0; left: 0;
+    height: 100%;
+    display: flex; gap: 10px;
+    padding: 10px;
+    will-change: transform;
+    transition: transform 6s cubic-bezier(.08,.82,.17,1);
+  }
+  .roulette-item {
+    flex: 0 0 180px; height: 100px;
+    background: linear-gradient(180deg, #1a2148, #0e1430);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px;
+    overflow: hidden;
+  }
+  .roulette-item img {
+    width: 64px; height: 64px; border-radius: 8px; object-fit: cover;
+    background: #000;
+  }
+  .roulette-item .info { flex: 1; min-width: 0; }
+  .roulette-item .info .t {
+    font-size: 12px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .roulette-item .info .s {
+    font-size: 10px; color: var(--muted); margin-top: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .roulette-item.locked { filter: grayscale(.6) brightness(.7); }
+  .roulette-item.unlocked { border-color: rgba(61,220,151,.4); box-shadow: inset 0 0 0 1px rgba(61,220,151,.3); }
+
+  .roulette-controls {
+    display: flex; gap: 10px; align-items: center;
+    margin-top: 14px; flex-wrap: wrap;
+  }
+  .mode-selector {
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .mode-selector button {
+    background: rgba(255,255,255,.04);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 10px; font-size: 12px;
+  }
+  .mode-selector button.active {
+    color: var(--text);
+    background: rgba(0,229,255,.12);
+    border-color: var(--accent);
+  }
+
+  /* ===== RESULT MODAL ===== */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(5,7,15,.75);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.show { display: flex; animation: fadeIn .2s; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: linear-gradient(180deg, #141a3a, #0b1026);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    max-width: 560px; width: 100%;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(0,229,255,.2);
+    animation: popIn .3s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes popIn { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal h3 { margin: 0 0 6px; font-size: 22px; }
+  .modal .sub { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .result-ach {
+    display: flex; gap: 14px; align-items: center;
+    background: rgba(0,0,0,.3);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .result-ach img { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; background: #000; }
+  .result-ach .t { font-weight: 700; font-size: 15px; }
+  .result-ach .d { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .result-ach .p { color: var(--accent); font-size: 11px; margin-top: 6px; }
+
+  .challenge-options {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    margin: 14px 0;
+  }
+  .challenge-options label.opt {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    font-size: 13px; color: var(--text);
+    transition: border-color .2s, background .2s;
+  }
+  .challenge-options label.opt:hover { border-color: rgba(0,229,255,.4); }
+  .challenge-options input[type="checkbox"] { accent-color: var(--accent); }
+
+  .modal-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+
+  /* ===== ACHIEVEMENTS (site) ===== */
+  .site-ach-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .site-ach {
+    display: flex; gap: 12px; align-items: center;
+    background: rgba(255,255,255,.03);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .site-ach.earned {
+    border-color: rgba(255,200,87,.4);
+    background: linear-gradient(135deg, rgba(255,200,87,.08), rgba(255,46,147,.05));
+  }
+  .site-ach.earned::after {
+    content: '✓'; position: absolute; right: 10px; top: 8px;
+    color: var(--gold); font-weight: 800;
+  }
+  .site-ach .icon {
+    width: 54px; height: 54px; border-radius: 12px;
+    display: grid; place-items: center; font-size: 26px;
+    background: linear-gradient(135deg, #2a3366, #1a2048);
+    flex-shrink: 0;
+  }
+  .site-ach.earned .icon {
+    background: linear-gradient(135deg, var(--gold), var(--accent-2));
+    box-shadow: 0 0 20px rgba(255,200,87,.4);
+  }
+  .site-ach .info .t { font-weight: 700; font-size: 14px; }
+  .site-ach .info .d { color: var(--muted); font-size: 11px; margin-top: 3px; }
+  .site-ach .info .prog {
+    margin-top: 6px; height: 4px; background: rgba(255,255,255,.08);
+    border-radius: 2px; overflow: hidden;
+  }
+  .site-ach .info .prog > div {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width .5s;
+  }
+
+  /* ===== STATS ===== */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .stat {
+    background: rgba(255,255,255,.03);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat .v { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stat .l { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+  /* ===== HISTORY ===== */
+  .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+  .history-item {
+    display: flex; gap: 10px; align-items: center;
+    background: rgba(255,255,255,.03);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .history-item img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: #000; }
+  .history-item .info { flex: 1; min-width: 0; }
+  .history-item .info .t { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-item .info .s { font-size: 11px; color: var(--muted); }
+  .history-item .tag {
+    font-size: 10px; padding: 3px 8px; border-radius: 6px;
+    background: rgba(0,229,255,.15); color: var(--accent);
+  }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(20,26,58,.95);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 13px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    opacity: 0;
+    transition: opacity .3s, transform .3s;
+    z-index: 200;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.success { border-color: var(--success); }
+  .toast.error { border-color: var(--danger); }
+
+  /* ===== SECTIONS ===== */
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn .3s; }
+
+  .empty {
+    text-align: center; padding: 40px 20px; color: var(--muted);
+  }
+  .empty .big { font-size: 42px; margin-bottom: 10px; }
+
+  /* ===== LOADER ===== */
+  .loader {
+    display: inline-block; width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 6px;
+    font-size: 10px; background: rgba(0,229,255,.15); color: var(--accent);
+    margin-right: 4px;
+  }
+  .tag.hidden { background: rgba(255,46,147,.15); color: var(--accent-2); }
+  .tag.rare { background: rgba(255,200,87,.15); color: var(--gold); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="logo">
+      <div class="logo-badge">🎰</div>
+      <div>Steam <span style="color:var(--accent)">Roulette</span></div>
+    </div>
+    <div class="nav-spacer"></div>
+    <div class="nav-links">
+      <button data-section="roulette" class="active">🎯 Рулетка</button>
+      <button data-section="achievements">🏆 Мои ачивки</button>
+      <button data-section="stats">📊 Статистика</button>
+      <button data-section="history">📜 История</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============== ROULETTE SECTION ============== -->
+  <section id="section-roulette" class="section active">
+    <div class="hero">
+      <div class="card">
+        <h2><span class="dot"></span> Подключение Steam</h2>
+        <div class="grid-2">
+          <div>
+            <label>Steam ID (64-битный, или ссылка на профиль)</label>
+            <input type="text" id="steamId" placeholder="76561198xxxxxxxxx или https://steamcommunity.com/id/...">
+          </div>
+          <div>
+            <label>Steam Web API Key</label>
+            <input type="text" id="apiKey" placeholder="Получить: steamcommunity.com/dev/apikey">
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+          <button class="btn" id="btnConnect">🔗 Подключить</button>
+          <button class="btn secondary" id="btnDisconnect">Отключить</button>
+        </div>
+        <div class="hint">
+          API-ключ нужен для получения списка игр и достижений. Получить можно бесплатно:
+          <a href="https://steamcommunity.com/dev/apikey" target="_blank">steamcommunity.com/dev/apikey</a>.
+          Данные сохраняются только в cookies твоего браузера.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="dot" style="background:var(--accent-2);box-shadow:0 0 12px var(--accent-2)"></span> Быстрый старт</h2>
+        <div style="font-size:13px; line-height:1.7; color:var(--muted);">
+          <div>1. Введи <b style="color:var(--text)">Steam ID</b> и <b style="color:var(--text)">API-ключ</b>.</div>
+          <div>2. Выбери <b style="color:var(--text)">игру</b> из списка.</div>
+          <div>3. Настрой <b style="color:var(--text)">фильтры</b> и режим рулетки.</div>
+          <div>4. Крути и закрывай достижения!</div>
+          <div style="margin-top:10px;">
+            <span class="tag">💡 Совет</span> Включи режим «Пачка» для хардкора.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTERS + GAMES -->
+    <div class="card" style="margin-bottom:20px;">
+      <h2><span class="dot" style="background:var(--accent-3);box-shadow:0 0 12px var(--accent-3)"></span> Игры и фильтры</h2>
+
+      <div class="filters">
+        <div>
+          <label>Поиск игры</label>
+          <input type="text" id="gameSearch" placeholder="Название...">
+        </div>
+        <div>
+          <label>Мин. достижений</label>
+          <input type="number" id="minAch" value="5" min="1">
+        </div>
+        <div>
+          <label>Сортировка</label>
+          <select id="sortBy">
+            <option value="name">По названию</option>
+            <option value="achievements">По кол-ву достижений</option>
+            <option value="unlocked">Сначала незакрытые</option>
+          </select>
+        </div>
+        <div>
+          <label>Только с незакрытыми</label>
+          <select id="onlyUnfinished">
+            <option value="1">Да</option>
+            <option value="0">Все</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="games-grid" id="gamesGrid">
+        <div class="empty" style="grid-column:1/-1;">
+          <div class="big">🎮</div>
+          <div>Подключи Steam, чтобы увидеть свои игры</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SELECTED GAME + ACHIEVEMENT FILTERS -->
+    <div class="card" id="gameDetailsCard" style="display:none;">
+      <h2>
+        <span class="dot"></span>
+        <span id="selectedGameName">—</span>
+        <span style="margin-left:auto; font-size:12px; color:var(--muted);" id="selectedGameMeta"></span>
+      </h2>
+
+      <div class="filters">
+        <div>
+          <label>Тип достижений</label>
+          <select id="filterType">
+            <option value="all">Все</option>
+            <option value="locked">Только незакрытые</option>
+            <option value="unlocked">Только закрытые</option>
+          </select>
+        </div>
+        <div>
+          <label>Скрытые</label>
+          <select id="filterHidden">
+            <option value="all">Все</option>
+            <option value="hidden">Только скрытые</option>
+            <option value="visible">Только обычные</option>
+          </select>
+        </div>
+        <div>
+          <label>Редкость (глобально)</label>
+          <select id="filterRarity">
+            <option value="all">Любая</option>
+            <option value="rare">Редкие (&lt;10%)</option>
+            <option value="common">Обычные (&gt;50%)</option>
+          </select>
+        </div>
+        <div>
+          <label>Учитывать DLC</label>
+          <select id="filterDlc">
+            <option value="include">Включая DLC</option>
+            <option value="exclude">Без DLC-ачивок</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ROULETTE -->
+      <div class="roulette-wrap">
+        <div class="roulette-viewport">
+          <div class="roulette-pointer"></div>
+          <div class="roulette-track" id="rouletteTrack"></div>
+        </div>
+
+        <div class="roulette-controls">
+          <div class="mode-selector">
+            <button data-mode="single" class="active">🎯 Одно</button>
+            <button data-mode="pack-all">📦 Пачка (все)</button>
+            <button data-mode="pack-one">🎲 Пачка (одно из)</button>
+          </div>
+          <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+            <label style="margin:0; font-size:12px;">Размер пачки:</label>
+            <input type="number" id="packSize" value="5" min="2" max="20" style="width:70px;">
+          </div>
+          <button class="btn gold" id="btnSpin">🎰 Крутить!</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== ACHIEVEMENTS SECTION ============== -->
+  <section id="section-achievements" class="section">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--gold);box-shadow:0 0 12px var(--gold)"></span> Собственные достижения сайта</h2>
+      <p class="hint" style="margin-top:-6px;">Получай ачивки за активность на сайте. Прогресс сохраняется локально.</p>
+      <div class="site-ach-grid" id="siteAchGrid"></div>
+    </div>
+  </section>
+
+  <!-- ============== STATS SECTION ============== -->
+  <section id="section-stats" class="section">
+    <div class="card">
+      <h2><span class="dot"></span> Твоя статистика</h2>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn secondary" id="btnExportStats">📤 Экспорт (JSON)</button>
+        <button class="btn danger" id="btnResetStats">🗑 Сбросить статистику</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== HISTORY SECTION ============== -->
+  <section id="section-history" class="section">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--accent-2);box-shadow:0 0 12px var(--accent-2)"></span> История рулеток</h2>
+      <div class="history-list" id="historyList">
+        <div class="empty">
+          <div class="big">📭</div>
+          <div>Пока пусто. Покрути рулетку!</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============== MODAL ============== -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <h3 id="modalTitle">🎉 Выпало!</h3>
+    <div class="sub" id="modalSub">Твой челлендж на сегодня</div>
+    <div id="modalResults"></div>
+
+    <div class="challenge-options">
+      <label class="opt"><input type="checkbox" id="optTimer"> ⏱ С таймером (минут): <input type="number" id="optTimerMin" value="30" min="1" style="width:70px; margin-left:6px;"></label>
+      <label class="opt"><input type="checkbox" id="optNoGuide"> 🚫 Без гайдов</label>
+      <label class="opt"><input type="checkbox" id="optStream"> 📺 Стримить процесс</label>
+      <label class="opt"><input type="checkbox" id="optScreenshot"> 📸 Скриншот в конце</label>
+      <label class="opt"><input type="checkbox" id="optHardcore"> 💀 Хардкор (на мин. сложности)</label>
+      <label class="opt"><input type="checkbox" id="optNoSave"> 🚷 Без сохранений</label>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" id="btnAccept">✅ Принять вызов</button>
+      <button class="btn secondary" id="btnComplete">🏁 Закрыть (я выполнил)</button>
+      <button class="btn secondary" id="btnReroll">🔄 Перекрутить</button>
+      <button class="btn danger" id="btnCloseModal">✖ Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   STEAM ACHIEVEMENT ROULETTE
+   ========================================================= */
+
+const CORS_PROXY = 'https://api.allorigins.win/raw?url='; // публичный CORS-прокси
+const STEAM_API_BASE = 'https://api.steampowered.com';
+
+/* ---------- STORAGE (cookies + localStorage) ---------- */
+const Cookies = {
+  set(name, value, days=365) {
+    const d = new Date(); d.setTime(d.getTime() + days*86400000);
+    document.cookie = `${name}=${encodeURIComponent(value)};expires=${d.toUTCString()};path=/;SameSite=Lax`;
+  },
+  get(name) {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : null;
+  },
+  del(name) { document.cookie = name + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'; }
+};
+
+const LS = {
+  get(k, def=null) { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+};
+
+/* ---------- STATE ---------- */
+const state = {
+  steamId: Cookies.get('steamId') || '',
+  apiKey: Cookies.get('apiKey') || '',
+  games: [],
+  selectedGame: null,
+  achievements: [],
+  filteredAch: [],
+  mode: 'single',
+  history: LS.get('rouletteHistory', []),
+  stats: LS.get('rouletteStats', { spins: 0, accepted: 0, completed: 0, byGame: {}, byMode: {}, totalMinutes: 0 }),
+  siteAch: LS.get('siteAchProgress', {})
+};
+
+/* ---------- UTILS ---------- */
+function toast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.className = 'toast ' + type, 2800);
+}
+
+function steamIdFromInput(input) {
+  input = input.trim();
+  if (/^7656119\d{10}$/.test(input)) return input;
+  // custom url: steamcommunity.com/id/xxx or /profiles/xxx
+  const mCustom = input.match(/steamcommunity\.com\/id\/([^\/\?]+)/);
+  if (mCustom) return 'vanity:' + mCustom[1];
+  const mProfile = input.match(/steamcommunity\.com\/profiles\/(\d+)/);
+  if (mProfile) return mProfile[1];
+  // assume vanity
+  if (/^[a-zA-Z0-9_\-]+$/.test(input)) return 'vanity:' + input;
+  return null;
+}
+
+async function steamFetch(path, params) {
+  const url = new URL(STEAM_API_BASE + path);
+  params.key = state.apiKey;
+  for (const k in params) url.searchParams.set(k, params[k]);
+  const proxied = CORS_PROXY + encodeURIComponent(url.toString());
+  const r = await fetch(proxied);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+async function resolveVanity(vanity) {
+  const data = await steamFetch('/ISteamUser/ResolveVanityURL/v0001/', { vanityurl: vanity });
+  if (data.response?.success !== 1) throw new Error('Не удалось найти профиль');
+  return data.response.steamid;
+}
+
+function imgLogo(appid) {
+  return `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg`;
+}
+
+/* ---------- SITE ACHIEVEMENTS ---------- */
+const SITE_ACHIEVEMENTS = [
+  { id: 'first_spin', icon: '🎰', title: 'Первая кровь', desc: 'Крутануть рулетку впервые', check: s => s.spins >= 1 },
+  { id: 'ten_spins', icon: '🔟', title: 'Десяточка', desc: 'Сделать 10 рулеток', check: s => s.spins >= 10 },
+  { id: 'fifty_spins', icon: '💥', title: 'Маньяк рулетки', desc: 'Сделать 50 рулеток', check: s => s.spins >= 50 },
+  { id: 'first_accept', icon: '🤝', title: 'Договорились', desc: 'Принять первый вызов', check: s => s.accepted >= 1 },
+  { id: 'first_complete', icon: '🏆', title: 'Закрыл!', desc: 'Выполнить первый челлендж', check: s => s.completed >= 1 },
+  { id: 'ten_complete', icon: '👑', title: 'Ачивок-хантер', desc: 'Выполнить 10 челленджей', check: s => s.completed >= 10 },
+  { id: 'pack_all', icon: '📦', title: 'Жадина', desc: 'Выбрать режим "Пачка (все)"', check: s => (s.byMode['pack-all'] || 0) >= 1 },
+  { id: 'pack_one', icon: '🎲', title: 'Лотерейщик', desc: 'Выбрать режим "Пачка (одно из)"', check: s => (s.byMode['pack-one'] || 0) >= 1 },
+  { id: 'hardcore', icon: '💀', title: 'Хардкорщик', desc: 'Включить режим хардкора', check: s => s.hardcoreCount >= 1 },
+  { id: 'five_games', icon: '🎮', title: 'Разнообразие', desc: 'Покрутить рулетку в 5 разных играх', check: s => Object.keys(s.byGame).length >= 5 },
+  { id: 'hour_played', icon: '⏱', title: 'Час челленджей', desc: 'Суммарно 60 минут на таймерах', check: s => s.totalMinutes >= 60 },
+  { id: 'night_owl', icon: '🦉', title: 'Ночная смена', desc: 'Крутить рулетку после 00:00', check: s => s.nightSpins >= 1 },
+];
+
+function checkSiteAchievements() {
+  const s = state.stats;
+  let newEarned = [];
+  for (const a of SITE_ACHIEVEMENTS) {
+    if (!state.siteAch[a.id] && a.check(s)) {
+      state.siteAch[a.id] = Date.now();
+      newEarned.push(a);
+    }
+  }
+  if (newEarned.length) {
+    LS.set('siteAchProgress', state.siteAch);
+    newEarned.forEach(a => toast(`🏆 Ачивка сайта: ${a.title}`, 'success'));
+    renderSiteAchievements();
+  }
+}
+
+function renderSiteAchievements() {
+  const grid = document.getElementById('siteAchGrid');
+  grid.innerHTML = '';
+  const total = SITE_ACHIEVEMENTS.length;
+  const earned = SITE_ACHIEVEMENTS.filter(a => state.siteAch[a.id]).length;
+
+  const header = document.createElement('div');
+  header.style.cssText = 'grid-column:1/-1; margin-bottom:6px; font-size:13px; color:var(--muted);';
+  header.innerHTML = `Получено: <b style="color:var(--gold)">${earned}</b> / ${total}`;
+  grid.appendChild(header);
+
+  for (const a of SITE_ACHIEVEMENTS) {
+    const el = document.createElement('div');
+    el.className = 'site-ach' + (state.siteAch[a.id] ? ' earned' : '');
+    el.innerHTML = `
+      <div class="icon">${a.icon}</div>
+      <div class="info">
+        <div class="t">${a.title}</div>
+        <div class="d">${a.desc}</div>
+        ${state.siteAch[a.id] ? `<div class="d" style="color:var(--gold);margin-top:4px;">✓ ${new Date(state.siteAch[a.id]).toLocaleDateString('ru-RU')}</div>` : ''}
+      </div>
+    `;
+    grid.appendChild(el);
+  }
+}
+
+/* ---------- NAVIGATION ---------- */
+document.querySelectorAll('.nav-links button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-links button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('section-' + btn.dataset.section).classList.add('active');
+  });
+});
+
+/* ---------- CONNECT ---------- */
+document.getElementById('btnConnect').addEventListener('click', async () => {
+  const idInput = document.getElementById('steamId').value;
+  const keyInput = document.getElementById('apiKey').value.trim();
+  if (!idInput || !keyInput) return toast('Заполни оба поля', 'error');
+
+  const btn = document.getElementById('btnConnect');
+  btn.disabled = true; btn.innerHTML = '<span class="loader"></span> Подключаем...';
+
+  try {
+    let steamId = steamIdFromInput(idInput);
+    if (!steamId) throw new Error('Неверный формат Steam ID');
+    if (typeof steamId === 'string' && steamId.startsWith('vanity:')) {
+      steamId = await resolveVanity(steamId.slice(7));
+    }
+    state.steamId = steamId;
+    state.apiKey = keyInput;
+    Cookies.set('steamId', steamId);
+    Cookies.set('apiKey', keyInput);
+
+    await loadGames();
+    toast('✅ Подключено! Steam ID: ' + steamId, 'success');
+  } catch (e) {
+    toast('❌ ' + e.message, 'error');
+  } finally {
+    btn.disabled = false; btn.innerHTML = '🔗 Подключить';
+  }
+});
+
+document.getElementById('btnDisconnect').addEventListener('click', () => {
+  Cookies.del('steamId'); Cookies.del('apiKey');
+  state.steamId = ''; state.apiKey = ''; state.games = [];
+  document.getElementById('steamId').value = '';
+  document.getElementById('apiKey').value = '';
+  renderGames();
+  toast('Отключено');
+});
+
+/* ---------- LOAD GAMES ---------- */
+async function loadGames() {
+  const data = await steamFetch('/IPlayerStats/GetOwnedGames/v0001/', {
+    steamid: state.steamId,
+    include_appinfo: 1,
+    include_played_free_games: 1
+  });
+  const games = (data.response?.games || [])
+    .filter(g => g.has_achievements && g.achievements_total > 0)
+    .map(g => ({
+      appid: g.appid,
+      name: g.name,
+      img: g.img_icon_url ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/icon.jpg` : '',
+      logo: imgLogo(g.appid),
+      total: g.achievements_total,
+      playtime: g.playtime_forever || 0
+    }));
+  state.games = games;
+  renderGames();
+}
+
+function renderGames() {
+  const grid = document.getElementById('gamesGrid');
+  if (!state.games.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">
+      <div class="big">🎮</div>
+      <div>${state.steamId ? 'Игры с достижениями не найдены' : 'Подключи Steam, чтобы увидеть свои игры'}</div>
+    </div>`;
+    return;
+  }
+
+  const search = document.getElementById('gameSearch').value.toLowerCase();
+  const minAch = parseInt(document.getElementById('minAch').value) || 0;
+  const sort = document.getElementById('sortBy').value;
+  const onlyUnfinished = document.getElementById('onlyUnfinished').value === '1';
+
+  let list = state.games.filter(g =>
+    g.name.toLowerCase().includes(search) &&
+    g.total >= minAch
+  );
+
+  if (sort === 'name') list.sort((a,b) => a.name.localeCompare(b.name, 'ru'));
+  else if (sort === 'achievements') list.sort((a,b) => b.total - a.total);
+
+  grid.innerHTML = '';
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;"><div class="big">🔍</div><div>Ничего не найдено</div></div>`;
+    return;
+  }
+
+  for (const g of list.slice(0, 200)) {
+    const el = document.createElement('div');
+    el.className = 'game-tile' + (state.selectedGame?.appid === g.appid ? ' selected' : '');
+    el.innerHTML = `
+      <img src="${g.logo}" alt="" loading="lazy" onerror="this.style.display='none'">
+      <div class="name">${g.name}</div>
+      <div class="meta"><span>🏆 ${g.total}</span><span>⏱ ${Math.round(g.playtime/60)}ч</span></div>
+    `;
+    el.addEventListener('click', () => selectGame(g));
+    grid.appendChild(el);
+  }
+}
+
+['gameSearch','minAch','sortBy','onlyUnfinished'].forEach(id => {
+  document.getElementById(id).addEventListener('input', renderGames);
+});
+
+/* ---------- SELECT GAME + LOAD ACHIEVEMENTS ---------- */
+async function selectGame(game) {
+  state.selectedGame = game;
+  renderGames();
+  document.getElementById('gameDetailsCard').style.display = 'block';
+  document.getElementById('selectedGameName').textContent = game.name;
+  document.getElementById('selectedGameMeta').innerHTML = `<span class="loader"></span> Загрузка достижений...`;
+
+  try {
+    const [schema, player] = await Promise.all([
+      steamFetch('/ISteamUserStats/GetSchemaForGame/v2/', { appid: game.appid, l: 'russian' }),
+      steamFetch('/ISteamUserStats/GetPlayerAchievements/v1/', { appid: game.appid, steamid: state.steamId, l: 'russian' })
+    ]);
+
+    const schemaMap = {};
+    (schema.game?.availableGameStats?.achievements || []).forEach(a => schemaMap[a.name] = a);
+    const playerMap = {};
+    (player.playerstats?.achievements || []).forEach(a => playerMap[a.apiname] = a);
+
+    const dlcAppids = new Set(); // в публичном API нет прямого способа — помечаем по описанию
+    const achievements = Object.keys(schemaMap).map(apiName => {
+      const s = schemaMap[apiName];
+      const p = playerMap[apiName] || { achieved: 0, unlocktime: 0 };
+      const isDlc = /dlc|bonus|expansion/i.test(s.description || '') || /dlc/i.test(s.displayName || '');
+      return {
+        apiName,
+        name: s.displayName,
+        desc: s.description || '',
+        icon: s.icon || '',
+        iconLocked: s.icongray || s.icon || '',
+        hidden: !!s.hidden,
+        percent: s.percent || 0,
+        unlocked: p.achieved === 1,
+        unlocktime: p.unlocktime || 0,
+        isDlc
+      };
+    });
+
+    state.achievements = achievements;
+    document.getElementById('selectedGameMeta').innerHTML =
+      `🏆 ${achievements.length} достижений · ✅ ${achievements.filter(a=>a.unlocked).length} закрыто`;
+    applyFilters();
+    document.getElementById('gameDetailsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    document.getElementById('selectedGameMeta').textContent = '❌ Ошибка: ' + e.message;
+  }
+}
+
+/* ---------- FILTERS ---------- */
+function applyFilters() {
+  const type = document.getElementById('filterType').value;
+  const hidden = document.getElementById('filterHidden').value;
+  const rarity = document.getElementById('filterRarity').value;
+  const dlc = document.getElementById('filterDlc').value;
+
+  let list = [...state.achievements];
+  if (type === 'locked') list = list.filter(a => !a.unlocked);
+  if (type === 'unlocked') list = list.filter(a => a.unlocked);
+  if (hidden === 'hidden') list = list.filter(a => a.hidden);
+  if (hidden === 'visible') list = list.filter(a => !a.hidden);
+  if (rarity === 'rare') list = list.filter(a => a.percent < 10);
+  if (rarity === 'common') list = list.filter(a => a.percent > 50);
+  if (dlc === 'exclude') list = list.filter(a => !a.isDlc);
+
+  state.filteredAch = list;
+}
+['filterType','filterHidden','filterRarity','filterDlc'].forEach(id => {
+  document.getElementById(id).addEventListener('change', applyFilters);
+});
+
+/* ---------- MODE SELECTOR ---------- */
+document.querySelectorAll('.mode-selector button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-selector button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.mode = btn.dataset.mode;
+  });
+});
+
+/* ---------- ROULETTE ---------- */
+function pickRandom(arr, n) {
+  const copy = [...arr];
+  const result = [];
+  for (let i = 0; i < n && copy.length; i++) {
+    const idx = Math.floor(Math.random() * copy.length);
+    result.push(copy.splice(idx, 1)[0]);
+  }
+  return result;
+}
+
+function buildTrack(items, winnerIdx) {
+  const track = document.getElementById('rouletteTrack');
+  track.style.transition = 'none';
+  track.style.transform = 'translateX(0)';
+  track.innerHTML = '';
+
+  // генерим длинную ленту: 8 полных циклов + победитель в конце
+  const cycles = 8;
+  const total = items.length * cycles + winnerIdx + 1;
+  for (let i = 0; i < total; i++) {
+    const ach = items[i % items.length];
+    const el = document.createElement('div');
+    el.className = 'roulette-item ' + (ach.unlocked ? 'unlocked' : 'locked');
+    el.innerHTML = `
+      <img src="${ach.icon || ach.iconLocked}" onerror="this.src='${ach.iconLocked}'">
+      <div class="info">
+        <div class="t">${ach.name}</div>
+        <div class="s">${ach.unlocked ? '✅ Закрыто' : '🔒 Не закрыто'}${ach.hidden ? ' · 🕵️' : ''}</div>
+      </div>
+    `;
+    track.appendChild(el);
+  }
+
+  // заставляем браузер отрисовать
+  void track.offsetWidth;
+
+  // рассчитываем позицию: центр победителя должен оказаться под указателем
+  const viewport = document.querySelector('.roulette-viewport');
+  const itemWidth = 190; // 180 + 10 gap
+  const viewportCenter = viewport.clientWidth / 2;
+  const targetItemCenter = (items.length * cycles + winnerIdx) * itemWidth + itemWidth / 2 + 10;
+  const offset = targetItemCenter - viewportCenter;
+
+  track.style.transition = 'transform 6s cubic-bezier(.08,.82,.17,1)';
+  track.style.transform = `translateX(-${offset}px)`;
+}
+
+document.getElementById('btnSpin').addEventListener('click', () => {
+  if (!state.selectedGame) return toast('Сначала выбери игру', 'error');
+  applyFilters();
+  if (!state.filteredAch.length) return toast('Нет достижений по выбранным фильтрам', 'error');
+
+  const mode = state.mode;
+  let winners;
+  if (mode === 'single') winners = pickRandom(state.filteredAch, 1);
+  else {
+    const n = Math.min(parseInt(document.getElementById('packSize').value) || 5, state.filteredAch.length);
+    winners = pickRandom(state.filteredAch, n);
+  }
+
+  // для рулетки показываем «якорь» — первый/случайный из winners
+  const anchor = winners[Math.floor(Math.random() * winners.length)];
+  const anchorIdx = state.filteredAch.indexOf(anchor);
+  buildTrack(state.filteredAch, anchorIdx);
+
+  // статистика
+  const hour = new Date().getHours();
+  state.stats.spins++;
+  state.stats.byMode[mode] = (state.stats.byMode[mode] || 0) + 1;
+  state.stats.byGame[state.selectedGame.name] = (state.stats.byGame[state.selectedGame.name] || 0) + 1;
+  if (hour >= 0 && hour < 5) state.stats.nightSpins = (state.stats.nightSpins || 0) + 1;
+  LS.set('rouletteStats', state.stats);
+
+  setTimeout(() => showResultModal(winners, mode), 6200);
+});
+
+/* ---------- MODAL ---------- */
+let currentWinners = [];
+let currentMode = 'single';
+
+function showResultModal(winners, mode) {
+  currentWinners = winners;
+  currentMode = mode;
+  const modal = document.getElementById('modal');
+  const title = document.getElementById('modalTitle');
+  const sub = document.getElementById('modalSub');
+  const results = document.getElementById('modalResults');
+
+  if (mode === 'single') {
+    title.textContent = '🎯 Выпало достижение!';
+    sub.textContent = 'Прими вызов и закрой его';
+  } else if (mode === 'pack-all') {
+    title.textContent = '📦 Пачка: закрыть ВСЁ';
+    sub.textContent = `Нужно получить все ${winners.length} достижений`;
+  } else {
+    title.textContent = '🎲 Пачка: закрыть ОДНО';
+    sub.textContent = `Выбери любое одно из ${winners.length}`;
+  }
+
+  results.innerHTML = '';
+  winners.forEach(a => {
+    const el = document.createElement('div');
+    el.className = 'result-ach';
+    el.innerHTML = `
+      <img src="${a.icon || a.iconLocked}">
+      <div style="flex:1; min-width:0;">
+        <div class="t">${a.name} ${a.hidden ? '<span class="tag hidden">скрытое</span>' : ''} ${a.percent < 10 ? '<span class="tag rare">редкое</span>' : ''}</div>
+        <div class="d">${a.desc || '—'}</div>
+        <div class="p">🌍 ${a.percent.toFixed(1)}% игроков закрыли · ${a.unlocked ? '✅ уже закрыто' : '🔒 не закрыто'}</div>
+      </div>
+    `;
+    results.appendChild(el);
+  });
+
+  modal.classList.add('show');
+}
+
+document.getElementById('btnCloseModal').addEventListener('click', () => {
+  document.getElementById('modal').classList.remove('show');
+});
+
+document.getElementById('btnAccept').addEventListener('click', () => {
+  state.stats.accepted++;
+  const timer = document.getElementById('optTimer').checked;
+  const mins = parseInt(document.getElementById('optTimerMin').value) || 0;
+  if (timer) state.stats.totalMinutes = (state.stats.totalMinutes || 0) + mins;
+  if (document.getElementById('optHardcore').checked) state.stats.hardcoreCount = (state.stats.hardcoreCount || 0) + 1;
+
+  const entry = {
+    ts: Date.now(),
+    game: state.selectedGame.name,
+    appid: state.selectedGame.appid,
+    mode: currentMode,
+    achievements: currentWinners.map(a => ({ name: a.name, icon: a.icon || a.iconLocked, hidden: a.hidden })),
+    options: {
+      timer: timer ? mins : 0,
+      noGuide: document.getElementById('optNoGuide').checked,
+      stream: document.getElementById('optStream').checked,
+      screenshot: document.getElementById('optScreenshot').checked,
+      hardcore: document.getElementById('optHardcore').checked,
+      noSave: document.getElementById('optNoSave').checked
+    },
+    completed: false
+  };
+  state.history.unshift(entry);
+  if (state.history.length > 200) state.history = state.history.slice(0, 200);
+  LS.set('rouletteHistory', state.history);
+  LS.set('rouletteStats', state.stats);
+
+  checkSiteAchievements();
+  renderStats();
+  renderHistory();
+
+  toast('✅ Вызов принят! Удачи!', 'success');
+  document.getElementById('modal').classList.remove('show');
+});
+
+document.getElementById('btnComplete').addEventListener('click', () => {
+  const entry = {
+    ts: Date.now(),
+    game: state.selectedGame.name,
+    appid: state.selectedGame.appid,
+    mode: currentMode,
+    achievements: currentWinners.map(a => ({ name: a.name, icon: a.icon || a.iconLocked, hidden: a.hidden })),
+    options: {},
+    completed: true
+  };
+  state.history.unshift(entry);
+  state.stats.completed++;
+  LS.set('rouletteHistory', state.history);
+  LS.set('rouletteStats', state.stats);
+  checkSiteAchievements();
+  renderStats();
+  renderHistory();
+  toast('🏆 Поздравляю с закрытием!', 'success');
+  document.getElementById('modal').classList.remove('show');
+});
+
+document.getElementById('btnReroll').addEventListener('click', () => {
+  document.getElementById('modal').classList.remove('show');
+  document.getElementById('btnSpin').click();
+});
+
+/* ---------- STATS ---------- */
+function renderStats() {
+  const s = state.stats;
+  const grid = document.getElementById('statsGrid');
+  const gamesCount = Object.keys(s.byGame || {}).length;
+  grid.innerHTML = `
+    <div class="stat"><div class="v">${s.spins || 0}</div><div class="l">Рулеток запущено</div></div>
+    <div class="stat"><div class="v">${s.accepted || 0}</div><div class="l">Вызовов принято</div></div>
+    <div class="stat"><div class="v">${s.completed || 0}</div><div class="l">Челленджей закрыто</div></div>
+    <div class="stat"><div class="v">${gamesCount}</div><div class="l">Игр задействовано</div></div>
+    <div class="stat"><div class="v">${s.totalMinutes || 0}</div><div class="l">Минут на таймерах</div></div>
+    <div class="stat"><div class="v">${Object.values(s.byMode || {}).reduce((a,b)=>a+b,0)}</div><div class="l">Всего режимов испробовано</div></div>
+  `;
+}
+
+document.getElementById('btnExportStats').addEventListener('click', () => {
+  const data = { stats: state.stats, history: state.history, siteAch: state.siteAch };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'steam-roulette-stats.json';
+  a.click();
+});
+
+document.getElementById('btnResetStats').addEventListener('click', () => {
+  if (!confirm('Точно сбросить всю статистику, историю и ачивки сайта?')) return;
+  state.stats = { spins: 0, accepted: 0, completed: 0, byGame: {}, byMode: {}, totalMinutes: 0 };
+  state.history = [];
+  state.siteAch = {};
+  LS.set('rouletteStats', state.stats);
+  LS.set('rouletteHistory', state.history);
+  LS.set('siteAchProgress', state.siteAch);
+  renderStats(); renderHistory(); renderSiteAchievements();
+  toast('Статистика сброшена');
+});
+
+/* ---------- HISTORY ---------- */
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (!state.history.length) {
+    list.innerHTML = `<div class="empty"><div class="big">📭</div><div>Пока пусто. Покрути рулетку!</div></div>`;
+    return;
+  }
+  list.innerHTML = '';
+  state.history.forEach(h => {
+    const el = document.createElement('div');
+    el.className = 'history-item';
+    const modeLabel = { single: '🎯 Одно', 'pack-all': '📦 Пачка (все)', 'pack-one': '🎲 Пачка (одно)' }[h.mode] || h.mode;
+    const achNames = h.achievements.map(a => a.name).join(', ');
+    el.innerHTML = `
+      <img src="${h.achievements[0].icon}">
+      <div class="info">
+        <div class="t">${h.game}</div>
+        <div class="s">${achNames}</div>
+        <div class="s">${new Date(h.ts).toLocaleString('ru-RU')} · ${modeLabel}${h.options.hardcore ? ' · 💀' : ''}${h.options.timer ? ` · ⏱ ${h.options.timer}м` : ''}</div>
+      </div>
+      <div class="tag" style="${h.completed ? 'background:rgba(61,220,151,.2);color:var(--success);' : ''}">${h.completed ? '✅' : '⏳'}</div>
+    `;
+    list.appendChild(el);
+  });
+}
+
+/* ---------- INIT ---------- */
+function init() {
+  document.getElementById('steamId').value = state.steamId;
+  document.getElementById('apiKey').value = state.apiKey;
+  renderSiteAchievements();
+  renderStats();
+  renderHistory();
+  if (state.steamId && state.apiKey) {
+    loadGames().catch(e => toast('Ошибка автозагрузки: ' + e.message, 'error'));
+  } else {
+    renderGames();
+  }
+}
+init();
+</script>
+</body>
+</html>
