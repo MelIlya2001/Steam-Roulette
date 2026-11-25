@@ -1,7 +1,7 @@
-import { $, el, safeImageUrl, svgIcon } from '../core/dom.js';
+import { $, el, gameBadge, safeImageUrl, svgIcon } from '../core/dom.js';
 import { formatDateTime, timeAgo } from '../core/format.js';
 import { CHALLENGE_STATUS_LABELS, MODE_LABELS } from '../config.js';
-import { optionLabels, timerRemaining } from '../domain/challenges.js';
+import { challengeGames, optionLabels, timerRemaining } from '../domain/challenges.js';
 
 const STATUS_CLASSES = {
   active: 'chip--gold',
@@ -12,17 +12,21 @@ const STATUS_CLASSES = {
 function iconNode(challenge) {
   const achievement = challenge.achievements[0];
   const url = safeImageUrl(achievement?.icon);
+  const box = el('span', { class: 'history-item__icon', 'aria-hidden': 'true' });
   if (url) {
     const img = el('img', { src: url, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
     img.addEventListener('error', () => {
       img.remove();
-      img.parentElement.textContent = '🏆';
+      box.textContent = '🏆';
     });
-    const box = el('span', { class: 'history-item__icon', 'aria-hidden': 'true' });
     box.append(img);
-    return box;
+  } else {
+    box.textContent = '🏆';
   }
-  return el('span', { class: 'history-item__icon', 'aria-hidden': 'true', text: '🏆' });
+  if (achievement?.appid) {
+    box.append(gameBadge(achievement.gameIcon, achievement.gameName, 'history-item__game-badge'));
+  }
+  return box;
 }
 
 export function createHistoryView({ onComplete, onAbandon, onOpenGame }) {
@@ -50,11 +54,17 @@ export function createHistoryView({ onComplete, onAbandon, onOpenGame }) {
     const shownNames = names.slice(0, 5);
     const hiddenCount = names.length - shownNames.length;
     const options = optionLabels(challenge.options);
+    const games = challengeGames(challenge);
     const expired = challenge.status === 'active' && timerRemaining(challenge) === 0 && challenge.timerEndsAt > 0;
 
-    const chips = shownNames.map((name) =>
-      el('span', { class: 'history-ach', text: name, title: name }),
-    );
+    const chips = shownNames.map((name, index) => {
+      const gameName = challenge.achievements[index]?.gameName;
+      return el('span', {
+        class: 'history-ach',
+        text: name,
+        title: [gameName, name].filter(Boolean).join(' · '),
+      });
+    });
     if (hiddenCount > 0) chips.push(el('span', { class: 'history-ach', text: `+${hiddenCount}` }));
 
     const meta = [
@@ -74,6 +84,13 @@ export function createHistoryView({ onComplete, onAbandon, onOpenGame }) {
         el('div', { class: 'history-item__body' }, [
           el('div', { class: 'history-item__top' }, [
             el('span', { class: 'history-item__game', text: challenge.gameName }),
+            games.length > 1
+              ? el('span', {
+                  class: 'history-item__games',
+                  text: games.map((game) => game.name).join(' · '),
+                  title: games.map((game) => game.name).join(', '),
+                })
+              : null,
             el('span', { class: 'history-item__mode', text: MODE_LABELS[challenge.mode] || MODE_LABELS.single }),
           ]),
           el('div', { class: 'history-item__achs' }, chips),

@@ -40,5 +40,24 @@ export function modeSummary(mode, winners) {
 }
 
 export function winnerKey(winner) {
-  return winner?.apiName || winner?.name || '';
+  return `${Number(winner?.appid) || 0}:${winner?.apiName || winner?.name || ''}`;
+}
+
+export function pickRandom(list, rng = Math.random) {
+  if (!Array.isArray(list) || list.length === 0) return null;
+  return list[Math.floor(rng() * list.length)];
+}
+
+export function winnersGames(winners) {
+  const games = new Map();
+  for (const winner of winners || []) {
+    const appid = Number(winner?.appid) || 0;
+    if (!appid || games.has(appid)) continue;
+    games.set(appid, {
+      appid,
+      name: winner.gameName || 'Игра',
+      icon: winner.gameIcon || '',
+    });
+  }
+  return [...games.values()];
 }

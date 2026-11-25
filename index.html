@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Steam Roulette — рулетка достижений Steam</title>
   <meta name="description" content="Рулетка достижений Steam: выбери игру, закрути случайный вызов и закрывай достижения. Вход через Steam, все личные данные хранятся только в браузере.">
-  <meta name="theme-color" content="#080b18">
+  <meta name="theme-color" content="#100826">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://cdn.cloudflare.steamstatic.com https://shared.cloudflare.steamstatic.com https://community.cloudflare.steamstatic.com https://store.cloudflare.steamstatic.com https://avatars.fastly.steamstatic.com https://avatars.cloudflare.steamstatic.com https://avatars.akamai.steamstatic.com https://community.akamai.steamstatic.com https://shared.akamai.steamstatic.com https://steamcdn-a.akamaihd.net https://media.steampowered.com https://store.steampowered.com; connect-src 'self'; frame-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
@@ -62,7 +62,8 @@
         <span class="brand__text">Steam <strong>Roulette</strong></span>
       </a>
       <nav class="main-nav" id="mainNav" aria-label="Основная навигация" hidden>
-        <a class="nav-link" href="#/roulette" data-route="roulette"><span aria-hidden="true">🎯</span><span>Рулетка</span></a>
+        <a class="nav-link" href="#/roulette" data-route="roulette"><span aria-hidden="true">🎯</span><span>Достижения</span></a>
+        <a class="nav-link" href="#/games" data-route="games"><span aria-hidden="true">🎮</span><span>Игры</span></a>
         <a class="nav-link" href="#/achievements" data-route="achievements"><span aria-hidden="true">🏆</span><span>Ачивки</span></a>
         <a class="nav-link" href="#/stats" data-route="stats"><span aria-hidden="true">📊</span><span>Статистика</span></a>
         <a class="nav-link" href="#/history" data-route="history"><span aria-hidden="true">📜</span><span>История</span></a>
@@ -151,15 +152,6 @@
     <!-- ==================== ROULETTE ==================== -->
     <section id="view-roulette" class="view" hidden>
       <div class="container">
-        <div class="page-head">
-          <div>
-            <span class="eyebrow">Игровая сессия</span>
-            <h1>Рулетка достижений</h1>
-            <p class="page-sub">Выбери одну игру, всю библиотеку или свои коллекции — и доверь выбор удаче.</p>
-          </div>
-          <button class="btn btn--ghost" id="btnRefreshLibrary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Обновить библиотеку</button>
-        </div>
-
         <section class="card setup-card" id="apiKeyCard" hidden aria-labelledby="apiKeyTitle">
           <div class="setup-card__head">
             <span class="setup-card__icon" aria-hidden="true">🔑</span>
@@ -196,88 +188,49 @@
 
         <div id="activeChallenge"></div>
 
-        <section class="card pool-bar" id="poolBar" hidden aria-labelledby="poolBarTitle">
-          <div class="pool-bar__head">
-            <div class="pool-bar__title">
-              <span class="setup-card__icon" aria-hidden="true">🎲</span>
-              <div>
-                <h2 id="poolBarTitle">Пул игр</h2>
-                <p id="poolBarSummary">Выберите, какие игры участвуют в прокрутке.</p>
-              </div>
-            </div>
-            <button class="btn btn--ghost btn--small" id="btnCollections" type="button">
-              <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
-              Коллекции <span class="chip chip--small" id="collectionsCount">0</span>
-            </button>
-          </div>
-          <div class="pool-bar__controls">
-            <div class="segmented" id="poolSourceGroup" role="group" aria-label="Источник игр для рулетки">
-              <button type="button" data-source="current" aria-pressed="true">Эта игра</button>
-              <button type="button" data-source="all" aria-pressed="false">Все игры <span class="pool-count" id="poolAllCount">0</span></button>
-              <button type="button" data-source="selected" aria-pressed="false">Выбранные <span class="pool-count" id="poolSelectedCount">0</span></button>
-            </div>
-            <select id="poolCollectionSelect" aria-label="Коллекция для пула" hidden></select>
-            <p class="pool-bar__hint" id="poolHint">Рулетка использует достижения выбранной игры.</p>
-          </div>
-        </section>
-
-        <div class="roulette-layout">
-          <aside class="card library" aria-labelledby="libraryTitle">
-            <div class="card__head">
-              <h2 id="libraryTitle"><svg class="icon" aria-hidden="true"><use href="#i-gamepad"/></svg> Библиотека</h2>
-              <span class="chip" id="libraryCount">—</span>
-            </div>
-            <div class="library__controls">
-              <label class="search-field">
-                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-                <input id="gameSearch" type="search" placeholder="Поиск игры…" autocomplete="off" aria-label="Поиск игры">
-              </label>
-              <select id="gameSort" aria-label="Сортировка игр">
-                <option value="recent">Недавние</option>
-                <option value="name">По названию</option>
-                <option value="playtime">По времени</option>
-              </select>
-              <select id="libraryCollection" class="library__collection" aria-label="Фильтр по коллекции" hidden></select>
-            </div>
-            <div class="library__pool-actions" id="libraryPoolActions" hidden>
-              <span class="muted">В пуле: <b id="libraryPoolCount">0</b></span>
-              <button class="link-btn" id="btnPoolSelectVisible" type="button">Выбрать видимые</button>
-              <button class="link-btn" id="btnPoolClear" type="button">Снять все</button>
-            </div>
-            <div class="library__list" id="gamesList" aria-live="polite">
-              <div class="library-state">
-                <div class="spinner" aria-hidden="true"></div>
-                <p>Загружаем библиотеку…</p>
-              </div>
-            </div>
-            <button class="btn btn--ghost library__more" id="btnShowMore" type="button" hidden>Показать ещё</button>
-          </aside>
-
-          <section class="card stage" id="stage" aria-labelledby="stageTitle">
-            <div class="stage-empty" id="stageEmpty">
-              <div class="stage-empty__art" aria-hidden="true">🎯</div>
-              <h2 id="stageTitle">Выбери игру</h2>
-              <p>Слева появится список твоих игр. После выбора мы загрузим достижения и соберём пул для рулетки.</p>
-              <div class="stage-empty__hint"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg> Чем больше незакрытых достижений, тем интереснее.</div>
-            </div>
-
-            <div class="stage-content" id="stageContent" hidden>
-              <div class="game-hero">
-                <div class="game-hero__media">
-                  <img id="gameHeroImg" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" hidden>
-                  <div class="game-hero__fallback" id="gameHeroFallback" aria-hidden="true">🎮</div>
+        <div class="roulette-layout roulette-layout--stage">
+          <div class="roulette-side">
+            <section class="card pool-bar" id="poolBar" hidden aria-labelledby="poolBarTitle">
+              <div class="pool-bar__head">
+                <div class="pool-bar__title">
+                  <span class="setup-card__icon" aria-hidden="true">🎲</span>
+                  <div>
+                    <h2 id="poolBarTitle">Пул игр</h2>
+                    <p id="poolBarSummary">Выберите, какие игры участвуют в прокрутке.</p>
+                  </div>
                 </div>
-                <div class="game-hero__body">
-                  <span class="eyebrow" id="gameHeroEyebrow">Выбранная игра</span>
-                  <h2 id="gameTitle">—</h2>
-                  <p class="game-hero__meta" id="gameMeta">—</p>
+                <div class="pool-bar__actions">
+                  <button class="icon-btn" id="btnRefreshLibrary" type="button" title="Обновить библиотеку" aria-label="Обновить библиотеку">
+                    <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+                  </button>
+                  <button class="btn btn--ghost btn--small" id="btnCollections" type="button">
+                    <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+                    Коллекции <span class="chip chip--small" id="collectionsCount">0</span>
+                  </button>
                 </div>
-                <button class="icon-btn" id="btnRefreshAchievements" type="button" title="Обновить достижения" aria-label="Обновить достижения">
-                  <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
-                </button>
               </div>
+              <div class="pool-bar__controls">
+                <div class="segmented" id="poolSourceGroup" role="group" aria-label="Источник игр для рулетки">
+                  <button type="button" data-source="current" aria-pressed="true">Эта игра</button>
+                  <button type="button" data-source="all" aria-pressed="false">Все игры <span class="pool-count" id="poolAllCount">0</span></button>
+                  <button type="button" data-source="selected" aria-pressed="false">Выбранные <span class="pool-count" id="poolSelectedCount">0</span></button>
+                </div>
+                <select id="poolCollectionSelect" aria-label="Коллекция для пула" hidden></select>
+                <p class="pool-bar__hint" id="poolHint">Достижения выбранных игр собираются в один общий пул.</p>
+              </div>
+            </section>
 
-              <div class="filter-bar">
+            <section class="card filters-card" aria-label="Фильтры пула достижений">
+              <div class="filters-card__head">
+                <span class="eyebrow">Фильтры</span>
+                <div class="filters-card__actions">
+                  <span class="pool-info" id="poolInfo">—</span>
+                  <button class="icon-btn" id="btnRefreshAchievements" type="button" title="Обновить достижения" aria-label="Обновить достижения">
+                    <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="filter-bar filter-bar--stack">
                 <div class="filter-group">
                   <span class="filter-label">Статус</span>
                   <div class="segmented" id="filterStatus" role="group" aria-label="Фильтр по статусу">
@@ -302,18 +255,93 @@
                     <option value="common">Частые (&gt;50%)</option>
                   </select>
                 </label>
-                <div class="pool-info" id="poolInfo">—</div>
               </div>
 
-              <div class="roulette" id="roulette">
-                <div class="roulette-viewport" id="rouletteViewport">
-                  <div class="roulette-pointer" aria-hidden="true"></div>
-                  <div class="roulette-fade roulette-fade--left" aria-hidden="true"></div>
-                  <div class="roulette-fade roulette-fade--right" aria-hidden="true"></div>
-                  <div class="roulette-track" id="rouletteTrack"></div>
-                  <div class="roulette-placeholder" id="roulettePlaceholder" hidden>Измени фильтры, чтобы в пуле появились достижения.</div>
+              <div class="pool-status" id="poolStatus" hidden>
+                <div class="pool-status__bar" aria-hidden="true"><span id="poolStatusBar"></span></div>
+                <p id="poolStatusText">Загружаем достижения…</p>
+                <button class="btn btn--ghost btn--small" id="btnPoolLoadMore" type="button" hidden>Догрузить ещё игры</button>
+              </div>
+            </section>
+
+            <aside class="card library" aria-labelledby="libraryTitle">
+              <div class="card__head">
+                <h2 id="libraryTitle"><svg class="icon" aria-hidden="true"><use href="#i-gamepad"/></svg> Библиотека</h2>
+                <span class="chip" id="libraryCount">—</span>
+              </div>
+              <div class="library__controls">
+                <label class="search-field">
+                  <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                  <input id="gameSearch" type="search" placeholder="Поиск игры…" autocomplete="off" aria-label="Поиск игры">
+                </label>
+                <select id="gameSort" aria-label="Сортировка игр">
+                  <option value="recent">Недавние</option>
+                  <option value="name">По названию</option>
+                  <option value="playtime">По времени</option>
+                </select>
+                <select id="libraryCollection" class="library__collection" aria-label="Фильтр по коллекции" hidden></select>
+              </div>
+              <div class="library__pool-actions" id="libraryPoolActions" hidden>
+                <span class="muted">В пуле: <b id="libraryPoolCount">0</b></span>
+                <button class="link-btn" id="btnPoolSelectVisible" type="button">Выбрать видимые</button>
+                <button class="link-btn" id="btnPoolClear" type="button">Снять все</button>
+              </div>
+              <div class="library__list" id="gamesList" aria-live="polite">
+                <div class="library-state">
+                  <div class="spinner" aria-hidden="true"></div>
+                  <p>Загружаем библиотеку…</p>
                 </div>
+              </div>
+              <button class="btn btn--ghost library__more" id="btnShowMore" type="button" hidden>Показать ещё</button>
+            </aside>
+          </div>
+
+          <section class="card stage stage--big" id="stage" aria-label="Рулетка достижений">
+            <div class="stage-empty" id="stageEmpty">
+              <div class="stage-empty__art" aria-hidden="true">🎯</div>
+              <h2 id="stageTitle">Собираем пул</h2>
+              <p>Достижения всех выбранных игр появятся здесь автоматически — выбирать игру перед прокруткой не нужно.</p>
+              <div class="stage-empty__hint"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg> Чем больше незакрытых достижений, тем интереснее.</div>
+            </div>
+
+            <div class="stage-content" id="stageContent" hidden>
+              <div class="roulette" id="roulette">
+                <div class="gacha" id="rouletteGacha">
+                  <canvas class="gacha__canvas" id="gachaCanvas" tabindex="0" aria-label="Гачапон с шариками-достижениями. Нажмите на ручку автомата или кнопку «Крутить!», чтобы получить случайное достижение."></canvas>
+                  <div class="gacha__status" id="gachaStatus" role="status">Запускаем гачапон…</div>
+                  <p class="gacha__hint" id="gachaHint">Нажми на ручку автомата <span class="gacha__hint-sep">или</span> кнопку «Крутить!»</p>
+                </div>
+
+                <div class="roulette-ribbon" id="rouletteRibbon" hidden>
+                  <div class="roulette-viewport" id="rouletteViewport">
+                    <div class="roulette-pointer" aria-hidden="true"></div>
+                    <div class="roulette-fade roulette-fade--left" aria-hidden="true"></div>
+                    <div class="roulette-fade roulette-fade--right" aria-hidden="true"></div>
+                    <div class="roulette-track" id="rouletteTrack"></div>
+                    <div class="roulette-placeholder" id="roulettePlaceholder" hidden>Измени фильтры, чтобы в пуле появились достижения.</div>
+                  </div>
+                </div>
+
+                <div class="round-wheel" id="rouletteWheel" hidden>
+                  <div class="round-wheel__stage">
+                    <div class="round-wheel__pointer" aria-hidden="true"></div>
+                    <div class="round-wheel__disc" id="roundWheelDisc">
+                      <svg class="round-wheel__svg" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+                        <circle class="round-wheel__rim" cx="200" cy="200" r="190"></circle>
+                        <g id="roundWheelSegments"></g>
+                      </svg>
+                      <div class="round-wheel__labels" id="roundWheelLabels"></div>
+                      <div class="round-wheel__hub" aria-hidden="true"><span id="roundWheelHubIcon">🎲</span></div>
+                    </div>
+                  </div>
+                </div>
+
                 <div class="roulette-controls">
+                  <div class="roulette-style" id="wheelStyleGroup" role="group" aria-label="Вид рулетки">
+                    <button type="button" data-style="gacha" aria-pressed="true">🎰 Гачапон</button>
+                    <button type="button" data-style="wheel" aria-pressed="false">Колесо</button>
+                    <button type="button" data-style="ribbon" aria-pressed="false">Лента</button>
+                  </div>
                   <div class="mode-group" id="modeGroup" role="group" aria-label="Режим рулетки">
                     <button type="button" data-mode="single" aria-pressed="true">🎯 Одно</button>
                     <button type="button" data-mode="pack-all" aria-pressed="false">📦 Пачка: все</button>
@@ -328,7 +356,7 @@
 
               <section class="pool-preview" aria-labelledby="poolTitle">
                 <div class="pool-preview__head">
-                  <h3 id="poolTitle">Достижения в пуле</h3>
+                  <span class="pool-preview__title" id="poolTitle">В пуле</span>
                   <span class="muted" id="poolPreviewCount">—</span>
                 </div>
                 <div class="pool-list" id="poolList"></div>
@@ -336,6 +364,93 @@
               </section>
             </div>
           </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAMES ROULETTE ==================== -->
+    <section id="view-games" class="view" hidden>
+      <div class="container">
+        <div class="roulette-layout roulette-layout--stage">
+          <div class="roulette-side">
+            <section class="card filters-card" aria-label="Настройки рулетки игр">
+              <div class="filters-card__head">
+                <span class="eyebrow">Пул и фильтры</span>
+                <span class="pool-info" id="gamesPoolLabel">—</span>
+              </div>
+              <div class="filter-bar filter-bar--stack">
+                <div class="filter-group">
+                  <span class="filter-label">Источник</span>
+                  <div class="segmented segmented--wrap" id="gamesSourceGroup" role="group" aria-label="Источник игр">
+                    <button type="button" data-source="all" aria-pressed="true">Все игры</button>
+                    <button type="button" data-source="selected" aria-pressed="false">Выбранные</button>
+                  </div>
+                </div>
+                <label class="filter-group" id="gamesCollectionField" hidden>
+                  <span class="filter-label">Коллекция</span>
+                  <select id="gamesCollectionSelect" aria-label="Коллекция для рулетки игр"></select>
+                </label>
+                <div class="filter-group">
+                  <span class="filter-label">Статус</span>
+                  <div class="segmented segmented--wrap" id="gamesFilterGroup" role="group" aria-label="Фильтр игр">
+                    <button type="button" data-filter="all" aria-pressed="true">Все</button>
+                    <button type="button" data-filter="new" aria-pressed="false">Не начатые</button>
+                    <button type="button" data-filter="playing" aria-pressed="false">В процессе</button>
+                  </div>
+                </div>
+                <p class="hint">Коллекции создаются в разделе достижений и работают здесь тоже.</p>
+              </div>
+            </section>
+
+            <section class="card games-pool" aria-label="Игры в пуле">
+              <div class="filters-card__head">
+                <span class="eyebrow">В пуле</span>
+                <span class="muted" id="gamesPoolCount">—</span>
+              </div>
+              <div class="games-pool__list" id="gamesPoolList"></div>
+            </section>
+          </div>
+
+          <div class="games-main">
+            <section class="card stage stage--big" id="gamesStage" aria-label="Рулетка игр">
+              <div class="library-state games-empty" id="gamesEmpty" hidden>
+                <span aria-hidden="true">🎮</span>
+                <p>В выбранном пуле нет игр. Измени источник или фильтр.</p>
+              </div>
+
+              <div class="gacha" id="gamesGacha">
+                <canvas class="gacha__canvas" id="gamesGachaCanvas" tabindex="0" aria-label="Гачапон с шариками-играми. Нажмите на ручку автомата или кнопку «Крутить!», чтобы получить случайную игру."></canvas>
+                <div class="gacha__status" id="gamesGachaStatus" role="status">Запускаем гачапон…</div>
+                <p class="gacha__hint" id="gamesGachaHint">Нажми на ручку автомата <span class="gacha__hint-sep">или</span> кнопку «Крутить!»</p>
+              </div>
+
+              <div class="round-wheel round-wheel--games" id="gamesWheel" hidden>
+                <div class="round-wheel__stage">
+                  <div class="round-wheel__pointer" aria-hidden="true"></div>
+                  <div class="round-wheel__disc" id="gamesWheelDisc">
+                    <svg class="round-wheel__svg" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+                      <circle class="round-wheel__rim" cx="200" cy="200" r="190"></circle>
+                      <g id="gamesWheelSegments"></g>
+                    </svg>
+                    <div class="round-wheel__labels" id="gamesWheelLabels"></div>
+                    <div class="round-wheel__hub" aria-hidden="true"><span id="gamesWheelHubIcon">🎮</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="games-actions">
+                <div class="roulette-style" id="gamesStyleGroup" role="group" aria-label="Вид рулетки игр">
+                  <button type="button" data-style="gacha" aria-pressed="true">🎰 Гачапон</button>
+                  <button type="button" data-style="wheel" aria-pressed="false">Колесо</button>
+                </div>
+                <button class="btn btn--spin games-spin" id="btnSpinGame" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg> Крутить!
+                </button>
+              </div>
+            </section>
+
+            <div class="games-result" id="gamesResult" hidden></div>
+          </div>
         </div>
       </div>
     </section>

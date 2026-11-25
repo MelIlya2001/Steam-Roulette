@@ -1,22 +1,34 @@
-import { $, el, safeImageUrl, show } from '../core/dom.js';
-import { formatCount, formatPercent, formatPlaytime } from '../core/format.js';
-import { DEFAULT_FILTERS, LIMITS, MODE_LABELS } from '../config.js';
-import { achievementDescription, achievementName, filterAchievements, poolSummary, sortPoolByRarity } from '../domain/achievements.js';
+import { $, el, gameBadge, safeImageUrl, show } from '../core/dom.js';
+import { formatPercent } from '../core/format.js';
+import { DEFAULT_FILTERS, LIMITS, MODE_LABELS, WHEEL_STYLES } from '../config.js';
+import {
+  achievementDescription,
+  achievementName,
+  buildAchievementPool,
+  filterAchievements,
+  poolGames,
+  poolSummary,
+  sortPoolByRarity,
+} from '../domain/achievements.js';
 import { buildRibbon, WINNER_INDEX } from '../domain/roulette.js';
+import { createGacha } from './gacha.js';
+import { createRoundWheel } from './roundWheel.js';
 
 const POOL_PREVIEW = 12;
 
-export function createRouletteView({ wheel, onSpin, onRefresh }) {
+export function createRouletteView({
+  wheel,
+  onSpin,
+  onRefresh,
+  onWheelStyleChange,
+  onLoadMore,
+  onNotice,
+}) {
   const stageEmpty = $('#stageEmpty');
   const stageContent = $('#stageContent');
   const stageTitle = $('#stageTitle');
   const stageText = stageEmpty.querySelector('p');
   const stageHint = stageEmpty.querySelector('.stage-empty__hint');
-  const heroImg = $('#gameHeroImg');
-  const heroFallback = $('#gameHeroFallback');
-  const heroEyebrow = $('#gameHeroEyebrow');
-  const gameTitle = $('#gameTitle');
-  const gameMeta = $('#gameMeta');
   const refreshButton = $('#btnRefreshAchievements');
   const filterStatus = $('#filterStatus');
   const filterHidden = $('#filterHidden');
@@ -30,18 +42,43 @@ export function createRouletteView({ wheel, onSpin, onRefresh }) {
   const poolList = $('#poolList');
   const poolCount = $('#poolPreviewCount');
   const poolMore = $('#btnTogglePool');
+  const poolStatus = $('#poolStatus');
+  const poolStatusText = $('#poolStatusText');
+  const poolStatusBar = $('#poolStatusBar');
+  const poolLoadMore = $('#btnPoolLoadMore');
+  const ribbonWrap = $('#rouletteRibbon');
+  const wheelWrap = $('#rouletteWheel');
+  const gachaWrap = $('#rouletteGacha');
+  const gachaCanvas = $('#gachaCanvas');
+  const gachaStatus = $('#gachaStatus');
+  const wheelStyleGroup = $('#wheelStyleGroup');
+  const roundWheel = createRoundWheel({
+    disc: $('#roundWheelDisc'),
+    segmentsGroup: $('#roundWheelSegments'),
+    labels: $('#roundWheelLabels'),
+    hubIcon: $('#roundWheelHubIcon'),
+    getIcon: (achievement) => (achievement?.unlocked ? achievement.icon : achievement?.iconLocked || achievement?.icon),
+    getName: (achievement) => achievementName(achievement),
+    getTitle: (achievement) =>
+      [achievement?.gameName, achievementName(achievement)].filter(Boolean).join(' · '),
+    segmentCount: 12,
+  });
 
-  let game = null;
-  let data = null;
+  let gamesData = [];
+  let currentPool = [];
   let filters = { ...DEFAULT_FILTERS };
   let mode = 'single';
   let packSize = 5;
   let poolExpanded = false;
   let spinning = false;
-  let currentPool = [];
+  let loading = false;
+  let currentStatus = null;
   let retryButton = null;
-  let externalPool = false;
-  let externalPoolLabel = '';
+  let wheelStyle = 'gacha';
+  let gacha = null;
+  let gachaFailed = false;
+  let gachaItems = [];
+  let gachaSignature = '';
   const placeholderDefault = placeholder.textContent;
 
   const emptyDefaults = {
@@ -49,10 +86,94 @@ export function createRouletteView({ wheel, onSpin, onRefresh }) {
     text: stageText.textContent,
   };
 
-  heroImg.addEventListener('error', () => {
-    heroImg.hidden = true;
-    heroFallback.hidden = false;
-  });
+  function gachaKey(achievement) {
+    return `${Number(achievement?.appid) || 0}:${achievement?.apiName || achievement?.name || ''}`;
+  }
+
+  function gachaIcon(achievement) {
+    return safeImageUrl(
+      achievement?.unlocked ? achievement.icon : achievement?.iconLocked || achievement?.icon,
+    );
+  }
+
+  function buildGachaItems(pool) {
+    return (pool || []).map((achievement) => ({
+      key: gachaKey(achievement),
+      title: achievementName(achievement),
+      game: achievement?.gameName || '',
+      icon: gachaIcon(achievement),
+      gameIcon: safeImageUrl(achievement?.gameIcon),
+    }));
+  }
+
+  function syncGachaItems() {
+    if (!gacha) return;
+    const next = buildGachaItems(currentPool);
+    const signature = next.map((item) => item.key).join('|');
+    if (signature === gachaSignature && gacha.state === 'idle') return;
+    gachaSignature = signature;
+    gachaItems = next;
+    gacha.setItems(next);
+  }
+
+  function clearGachaItems() {
+    gachaSignature = '';
+    gachaItems = [];
+    gacha?.setItems([]);
+  }
+
+  function failGacha(error) {
+    if (gachaFailed) return;
+    gachaFailed = true;
+    try {
+      gacha?.destroy();
+    } catch {
+      /* сцена могла не успеть создаться */
+    }
+    gacha = null;
+    gachaWrap.classList.add('is-failed');
+    gachaStatus.hidden = false;
+    gachaStatus.textContent = 'Гачапон недоступен: браузер не поддерживает WebGL. Включили колесо.';
+    if (wheelStyle === 'gacha') {
+      wheelStyle = 'wheel';
+      syncWheelStyleControls();
+      onWheelStyleChange?.(wheelStyle);
+    }
+    onNotice?.('Гачапон не запустился: браузер не поддерживает WebGL. Включили колесо.');
+    if (error) console.warn('Gacha unavailable', error);
+  }
+
+  function ensureGacha() {
+    if (gacha) return gacha;
+    if (gachaFailed) return null;
+    try {
+      const instance = createGacha({
+        container: gachaWrap,
+        canvas: gachaCanvas,
+        onCrank: () => {
+          if (!spinning && !loading && currentPool.length > 0) onSpin?.();
+        },
+        onError: failGacha,
+        onStateChange: (state) => {
+          gachaWrap.dataset.state = state;
+        },
+      });
+      if (!instance) {
+        failGacha();
+        return null;
+      }
+      gacha = instance;
+      gachaWrap.classList.add('is-ready');
+      gachaStatus.hidden = true;
+      gachaSignature = '';
+      instance.resize();
+      syncGachaItems();
+      return instance;
+    } catch (error) {
+      failGacha(error);
+      return null;
+    }
+  }
 
   function clearRetry() {
     retryButton?.remove();
@@ -83,47 +204,17 @@ export function createRouletteView({ wheel, onSpin, onRefresh }) {
     }
   }
 
-  function renderHero() {
-    const imageUrl = safeImageUrl(game?.header);
-    if (imageUrl) {
-      heroImg.src = imageUrl;
-      heroImg.alt = game.name;
-      heroImg.hidden = false;
-      heroFallback.hidden = true;
-    } else {
-      heroImg.removeAttribute('src');
-      heroImg.hidden = true;
-      heroFallback.hidden = false;
-    }
-    heroEyebrow.textContent = 'AppID ' + game.appid;
-    gameTitle.textContent = game.name;
-    gameTitle.title = game.name;
-
-    const achievements = data?.achievements || [];
-    const unlocked = achievements.filter((item) => item.unlocked).length;
-    const percent = achievements.length ? Math.round((unlocked / achievements.length) * 100) : 0;
-    const parts = [formatPlaytime(game.playtime), '·'];
-    if (achievements.length) {
-      parts.push(
-        `${formatCount(achievements.length, 'достижение', 'достижения', 'достижений')} · закрыто ${unlocked} (${percent}%)`,
-      );
-    } else {
-      parts.push('достижения не найдены');
-    }
-    if (data && !data.percentsAvailable) parts.push('· проценты игроков недоступны');
-    gameMeta.replaceChildren(...parts.map((part) => el('span', { text: part })));
-  }
-
   function poolItem(achievement) {
     const iconBox = el('span', { class: 'pool-item__icon', 'aria-hidden': 'true' });
     const iconUrl = safeImageUrl(achievement.unlocked ? achievement.icon : achievement.iconLocked || achievement.icon);
     if (iconUrl) {
-      const img = document.createElement('img');
-      img.src = iconUrl;
-      img.alt = '';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.referrerPolicy = 'no-referrer';
+      const img = el('img', {
+        src: iconUrl,
+        alt: '',
+        loading: 'lazy',
+        decoding: 'async',
+        referrerpolicy: 'no-referrer',
+      });
       img.addEventListener('error', () => {
         img.remove();
         iconBox.textContent = '🏆';
@@ -132,8 +223,12 @@ export function createRouletteView({ wheel, onSpin, onRefresh }) {
     } else {
       iconBox.textContent = '🏆';
     }
+    if (achievement.appid) {
+      iconBox.append(gameBadge(achievement.gameIcon, achievement.gameName, 'pool-item__game-badge'));
+    }
 
     const meta = [];
+    if (achievement.gameName) meta.push(achievement.gameName);
     if (Number.isFinite(achievement.percent)) meta.push(`${formatPercent(achievement.percent)} игроков`);
     else meta.push('редкость неизвестна');
     if (achievement.hidden) meta.push('скрытое');
@@ -143,7 +238,7 @@ export function createRouletteView({ wheel, onSpin, onRefresh }) {
       'div',
       {
         class: 'pool-item' + (achievement.unlocked ? ' is-unlocked' : ''),
-        title: achievementDescription(achievement),
+        title: [achievement.gameName, achievementDescription(achievement)].filter(Boolean).join(' · '),
       },
       [
         iconBox,
@@ -163,8 +258,14 @@ export function createRouletteView({ wheel, onSpin, onRefresh }) {
     if (visible.length === 0) {
       fragment.append(
         el('div', { class: 'library-state' }, [
-          el('span', { 'aria-hidden': 'true', text: '🕳️' }),
-          el('p', { text: 'В пуле нет достижений. Измени фильтры.' }),
+          loading
+            ? el('div', { class: 'spinner', 'aria-hidden': 'true' })
+            : el('span', { 'aria-hidden': 'true', text: '🕳️' }),
+          el('p', {
+            text: loading
+              ? 'Загружаем достижения из Steam…'
+              : 'В пуле нет достижений. Измени фильтры или выбери другой пул.',
+          }),
         ]),
       );
     }
@@ -183,29 +284,65 @@ export function createRouletteView({ wheel, onSpin, onRefresh }) {
   }
 
   function updateSpinAvailability() {
-    spinButton.disabled = spinning || (currentPool.length === 0 && !externalPool);
+    spinButton.disabled = spinning || loading || currentPool.length === 0;
     spinButton.setAttribute('aria-disabled', spinButton.disabled ? 'true' : 'false');
   }
 
   function updatePlaceholder() {
     placeholder.hidden = currentPool.length > 0;
-    placeholder.textContent =
-      externalPool && externalPoolLabel ? externalPoolLabel : placeholderDefault;
+    placeholder.textContent = loading
+      ? 'Загружаем достижения из выбранных игр…'
+      : placeholderDefault;
+  }
+
+  function renderStatus() {
+    const status = currentStatus;
+    if (!status || (!status.loading && !status.errors && !status.truncated)) {
+      poolStatus.hidden = true;
+      return;
+    }
+    poolStatus.hidden = false;
+    const parts = [];
+    if (status.loading) {
+      parts.push(`Загружаем достижения: ${status.loaded} из ${status.total} игр…`);
+    } else if (status.truncated) {
+      parts.push(`Показаны достижения ${status.total} из ${status.totalGames} игр.`);
+    }
+    if (status.errors) parts.push(`Не удалось загрузить: ${status.errors}.`);
+    if (status.truncated && !status.loading) {
+      parts.push('Можно выбрать коллекцию или догрузить ещё.');
+    }
+    poolStatusText.textContent = parts.join(' ');
+    const percent = status.total ? Math.round((status.loaded / status.total) * 100) : 0;
+    poolStatusBar.style.setProperty('width', `${percent}%`);
+    show(poolLoadMore, Boolean(status.truncated) && !status.loading);
+    poolStatus.classList.toggle('is-loading', Boolean(status.loading));
   }
 
   function refreshPool({ resetWheel = true } = {}) {
-    if (!data) return;
-    currentPool = filterAchievements(data.achievements, filters);
-    const summary = poolSummary(data.achievements, currentPool);
+    const allAchievements = buildAchievementPool(gamesData);
+    currentPool = filterAchievements(allAchievements, filters);
+    const summary = poolSummary(allAchievements, currentPool);
     poolInfo.replaceChildren(
       el('span', { text: 'В пуле ' }),
       el('b', { text: String(summary.pool) }),
-      el('span', { text: ` из ${summary.total} · закрыто ${summary.unlocked}` }),
+      el('span', { text: ` из ${summary.total}` }),
+      el('span', { text: ` · игр: ${summary.games}` }),
+      el('span', { text: ` · закрыто ${summary.unlocked}` }),
     );
     updatePlaceholder();
     clampPackSize();
     renderPoolPreview(currentPool);
-    if (resetWheel && !spinning) wheel.renderIdle(currentPool);
+    if (gacha && wheelStyle === 'gacha') syncGachaItems();
+    if (resetWheel && !spinning) {
+      if (wheelStyle === 'gacha') {
+        if (!stageContent.hidden) ensureGacha();
+      } else if (wheelStyle === 'wheel') {
+        roundWheel.renderIdle(currentPool);
+      } else {
+        wheel.renderIdle(currentPool);
+      }
+    }
     updateSpinAvailability();
   }
 
@@ -221,9 +358,27 @@ export function createRouletteView({ wheel, onSpin, onRefresh }) {
     clampPackSize();
   }
 
+  function syncWheelStyleControls() {
+    setPressed(wheelStyleGroup.querySelectorAll('button'), wheelStyle, 'data-style');
+    gachaWrap.hidden = wheelStyle !== 'gacha';
+    ribbonWrap.hidden = wheelStyle !== 'ribbon';
+    wheelWrap.hidden = wheelStyle !== 'wheel';
+    if (wheelStyle === 'gacha') {
+      if (!stageContent.hidden) {
+        ensureGacha();
+        syncGachaItems();
+      }
+    } else if (wheelStyle === 'wheel') {
+      roundWheel.renderIdle(currentPool);
+    } else {
+      wheel.renderIdle(currentPool);
+    }
+  }
+
   function setInteractiveDisabled(disabled) {
     for (const button of filterStatus.querySelectorAll('button')) button.disabled = disabled;
     for (const button of modeGroup.querySelectorAll('button')) button.disabled = disabled;
+    for (const button of wheelStyleGroup.querySelectorAll('button')) button.disabled = disabled;
     filterHidden.disabled = disabled;
     filterRarity.disabled = disabled;
     packSizeInput.disabled = disabled;
@@ -264,12 +419,20 @@ export function createRouletteView({ wheel, onSpin, onRefresh }) {
     syncModeControls();
   });
 
+  wheelStyleGroup.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-style]');
+    if (!button || button.disabled || button.dataset.style === wheelStyle) return;
+    wheelStyle = button.dataset.style;
+    syncWheelStyleControls();
+    onWheelStyleChange?.(wheelStyle);
+  });
+
   packSizeInput.addEventListener('change', () => {
     clampPackSize(packSizeInput.value);
   });
 
   spinButton.addEventListener('click', () => {
-    if (!spinning && (currentPool.length > 0 || externalPool)) onSpin?.();
+    if (!spinning && !loading && currentPool.length > 0) onSpin?.();
   });
 
   refreshButton.addEventListener('click', () => onRefresh?.());
@@ -279,69 +442,146 @@ export function createRouletteView({ wheel, onSpin, onRefresh }) {
     renderPoolPreview(currentPool);
   });
 
+  poolLoadMore.addEventListener('click', () => onLoadMore?.());
+
+  function applyPool(nextGamesData, status = {}) {
+    gamesData = Array.isArray(nextGamesData) ? nextGamesData : [];
+    loading = Boolean(status.loading);
+    currentStatus = {
+      loading,
+      loaded: Number(status.loaded) || gamesData.length,
+      total: Number(status.total) || gamesData.length,
+      errors: Number(status.errors) || 0,
+      truncated: Boolean(status.truncated),
+      totalGames: Number(status.totalGames) || gamesData.length,
+    };
+    clearRetry();
+    stageEmpty.hidden = true;
+    stageContent.hidden = false;
+    syncFilterControls();
+    renderStatus();
+    refreshPool({ resetWheel: true });
+    syncModeControls();
+    syncWheelStyleControls();
+  }
+
   return {
-    setGame(nextGame, nextData) {
-      game = nextGame;
-      data = nextData;
-      clearRetry();
-      stageEmpty.hidden = true;
-      stageContent.hidden = false;
-      syncFilterControls();
-      renderHero();
-      refreshPool({ resetWheel: true });
-      // Путь пула уже известен: не даём clampPackSize сжать размер пачки
-      // до 2 из-за пустого currentPool при первом выборе игры.
-      syncModeControls();
+    setPool(nextGamesData, status = {}) {
+      applyPool(nextGamesData, status);
     },
-    showLoading(title = 'Загружаем достижения…', text = 'Steam отдаёт список достижений и прогресс.') {
-      data = null;
+    setGame(nextGame, nextData) {
+      applyPool([{ game: nextGame, data: nextData }], { loading: false });
+    },
+    showPoolEmpty(title = 'Пул пуст', text = 'Выберите другой источник игр.') {
+      gamesData = [];
       currentPool = [];
+      loading = false;
+      currentStatus = null;
       wheel.clear();
+      roundWheel.clear();
+      clearGachaItems();
       stageContent.hidden = true;
       stageEmpty.hidden = false;
       setEmpty(title, text, { hint: false });
+      poolStatus.hidden = true;
+      spinButton.disabled = true;
+    },
+    showLoading(title = 'Загружаем достижения…', text = 'Steam отдаёт список достижений и прогресс.') {
+      gamesData = [];
+      currentPool = [];
+      loading = false;
+      currentStatus = null;
+      wheel.clear();
+      roundWheel.clear();
+      clearGachaItems();
+      stageContent.hidden = true;
+      stageEmpty.hidden = false;
+      setEmpty(title, text, { hint: false });
+      poolStatus.hidden = true;
+      spinButton.disabled = true;
     },
     showError(message, onRetry) {
-      data = null;
+      gamesData = [];
       currentPool = [];
+      loading = false;
+      currentStatus = null;
       wheel.clear();
+      roundWheel.clear();
+      clearGachaItems();
       stageContent.hidden = true;
       stageEmpty.hidden = false;
       setEmpty('Не удалось загрузить достижения', message, { hint: false, retry: onRetry });
+      poolStatus.hidden = true;
       spinButton.disabled = true;
     },
     showEmpty() {
-      game = null;
-      data = null;
+      gamesData = [];
       currentPool = [];
       spinning = false;
+      loading = false;
+      currentStatus = null;
       wheel.clear();
+      roundWheel.clear();
+      clearGachaItems();
       stageContent.hidden = true;
       stageEmpty.hidden = false;
       setEmpty();
+      poolStatus.hidden = true;
       spinButton.disabled = true;
     },
     setSpinning,
-    setExternalPool(available, label = '') {
-      externalPool = Boolean(available);
-      externalPoolLabel = label;
-      updatePlaceholder();
-      updateSpinAvailability();
-    },
     setRefreshing(value) {
       refreshButton.disabled = value;
       refreshButton.classList.toggle('is-spinning', value);
     },
+    setWheelStyle(style, { notify = false } = {}) {
+      wheelStyle = WHEEL_STYLES[style] ? style : 'gacha';
+      if (wheelStyle === 'gacha' && gachaFailed) wheelStyle = 'wheel';
+      syncWheelStyleControls();
+      if (notify) onWheelStyleChange?.(wheelStyle);
+    },
+    dismissGacha() {
+      gacha?.dismiss();
+    },
     async playSpin(winners) {
       if (!winners?.length || currentPool.length === 0) return false;
       setSpinning(true);
-      const ribbon = buildRibbon(currentPool, winners[0], Math.random, undefined, WINNER_INDEX);
-      await wheel.animate(ribbon, WINNER_INDEX);
+      let ok = false;
+      if (wheelStyle === 'gacha') {
+        const instance = ensureGacha();
+        if (instance) {
+          if (!(await instance.waitForIdle(5000))) {
+            instance.dismiss();
+            await instance.waitForIdle(2500);
+          }
+          syncGachaItems();
+          const winnerKey = gachaKey(winners[0]);
+          const item =
+            gachaItems.find((entry) => entry.key === winnerKey) || buildGachaItems([winners[0]])[0];
+          const result = await instance.spin(item);
+          ok = Boolean(result);
+        }
+        if (!ok) {
+          wheelStyle = 'wheel';
+          syncWheelStyleControls();
+          onWheelStyleChange?.(wheelStyle);
+          ok = await roundWheel.animate(winners[0], currentPool);
+          if (ok) onNotice?.('Гачапон не смог прокрутиться — показали колесо.');
+        }
+      } else if (wheelStyle === 'wheel') {
+        ok = await roundWheel.animate(winners[0], currentPool);
+      } else {
+        const ribbon = buildRibbon(currentPool, winners[0], Math.random, undefined, WINNER_INDEX);
+        ok = await wheel.animate(ribbon, WINNER_INDEX);
+      }
       setSpinning(false);
-      return true;
+      return ok;
     },
     getPool() {
       return [...currentPool];
+    },
+    getGames() {
+      return gamesData.map((entry) => entry.game);
     },
     getMode() {
       return mode;
@@ -353,18 +593,26 @@ export function createRouletteView({ wheel, onSpin, onRefresh }) {
       return packSize;
     },
     getGame() {
-      return game;
+      return gamesData.length === 1 ? gamesData[0].game : null;
     },
     getData() {
-      return data;
+      return gamesData.length === 1 ? gamesData[0].data : null;
     },
     getFilters() {
       return { ...filters };
     },
+    getWheelStyle() {
+      return wheelStyle;
+    },
+    isLoading() {
+      return loading;
+    },
+    getWheelStyleLabel() {
+      return WHEEL_STYLES[wheelStyle] || WHEEL_STYLES.gacha;
+    },
     setData(nextData) {
-      data = nextData;
-      if (game) {
-        renderHero();
+      if (gamesData.length === 1) {
+        gamesData = [{ ...gamesData[0], data: nextData }];
         refreshPool({ resetWheel: true });
       }
     },

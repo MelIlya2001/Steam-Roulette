@@ -4,7 +4,7 @@
  */
 export const APP = {
   name: 'Steam Roulette',
-  version: '2.1.0',
+  version: '2.4.0',
   /** Префикс ключей localStorage/sessionStorage. Меняется вместе с версией схемы данных. */
   storagePrefix: 'sr.v2.',
   demoEnabled: true,
@@ -58,7 +58,11 @@ export const LIMITS = {
   maxCollections: 40,
   collectionNameLength: 60,
   maxCollectionGames: 5000,
-  poolGameTries: 6,
+  poolConcurrency: 4,
+  poolLoadGames: 80,
+  poolAllLoad: 40,
+  poolLoadStep: 40,
+  poolMaxGames: 400,
 };
 
 export const DEFAULT_FILTERS = Object.freeze({
@@ -67,7 +71,19 @@ export const DEFAULT_FILTERS = Object.freeze({
   rarity: 'all',
 });
 
-export const ROUTES = Object.freeze(['roulette', 'achievements', 'stats', 'history']);
+export const ROUTES = Object.freeze(['roulette', 'games', 'achievements', 'stats', 'history']);
+
+export const WHEEL_STYLES = Object.freeze({
+  gacha: 'Гачапон',
+  wheel: 'Колесо',
+  ribbon: 'Лента',
+});
+
+export const GAME_FILTERS = Object.freeze({
+  all: 'Все игры',
+  new: 'Не начатые',
+  playing: 'В процессе',
+});
 
 export const MODE_LABELS = Object.freeze({
   single: 'Одно достижение',

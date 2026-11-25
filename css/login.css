@@ -1,4 +1,4 @@
-.login-hero {
+﻿.login-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
   align-items: center;
@@ -73,7 +73,7 @@
 }
 
 .login-fallback[open] summary::before {
-  content: "−";
+  content: "в€’";
 }
 
 .login-fallback summary:hover {
@@ -116,7 +116,7 @@
 
 .wheel-art::before {
   inset: 4%;
-  background: radial-gradient(circle, rgba(56, 230, 255, 0.18), transparent 62%);
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.18), transparent 62%);
   filter: blur(30px);
 }
 
@@ -132,12 +132,12 @@
   border: 1px solid rgba(255, 255, 255, 0.15);
   background:
     radial-gradient(circle at 50% 50%, rgba(7, 10, 21, 0.92) 0 31%, transparent 31.5%),
-    repeating-conic-gradient(from 0deg, rgba(56, 230, 255, 0.85) 0deg 18deg, rgba(17, 23, 49, 0.9) 18deg 45deg),
-    conic-gradient(from 180deg, #38e6ff, #2f6bff, #ff4d9d, #ffcf5c, #38e6ff);
+    repeating-conic-gradient(from 0deg, rgba(var(--accent-rgb), 0.85) 0deg 18deg, rgba(17, 23, 49, 0.9) 18deg 45deg),
+    conic-gradient(from 180deg, #ff6aaf, #c44dff, #ff6aaf, #ffe45c, #ff6aaf);
   box-shadow:
     inset 0 0 60px rgba(0, 0, 0, 0.5),
     0 28px 80px rgba(0, 0, 0, 0.55),
-    0 0 90px rgba(56, 230, 255, 0.1);
+    0 0 90px rgba(var(--accent-rgb), 0.1);
   animation: wheel-rotate 60s linear infinite;
 }
 
@@ -173,11 +173,11 @@
   font-size: clamp(34px, 6vw, 56px);
   background:
     radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.16), transparent 55%),
-    linear-gradient(145deg, #1b2447, #080b18);
+    linear-gradient(145deg, #2b1a52, #0a0618);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow:
     0 0 0 8px rgba(7, 10, 21, 0.55),
-    0 0 40px rgba(56, 230, 255, 0.22),
+    0 0 40px rgba(var(--accent-rgb), 0.22),
     inset 0 0 30px rgba(0, 0, 0, 0.6);
 }
 
@@ -274,7 +274,7 @@
   width: 120px;
   height: 120px;
   border-radius: 50%;
-  background: rgba(56, 230, 255, 0.06);
+  background: rgba(var(--accent-rgb), 0.06);
   filter: blur(20px);
 }
 

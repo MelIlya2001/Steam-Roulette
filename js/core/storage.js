@@ -147,7 +147,7 @@ function sanitizeStats(raw) {
   return base;
 }
 
-function sanitizeAchievementRef(raw) {
+function sanitizeAchievementRef(raw, fallback = {}) {
   if (!raw || typeof raw !== 'object') return null;
   const apiName = asText(raw.apiName, 200);
   const name = asText(raw.name, LIMITS.nameLength);
@@ -156,6 +156,9 @@ function sanitizeAchievementRef(raw) {
     apiName: apiName || name,
     name: name || apiName,
     icon: safeIcon(raw.icon),
+    appid: asAppId(raw.appid) || asAppId(fallback.appid),
+    gameName: asText(raw.gameName, 200) || asText(fallback.gameName, 200),
+    gameIcon: safeIcon(raw.gameIcon) || safeIcon(fallback.gameIcon),
   };
 }
 
@@ -174,18 +177,39 @@ function sanitizeOptions(raw) {
 function sanitizeHistoryEntry(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const appid = asAppId(raw.appid);
+  const gameName = asText(raw.gameName, 200) || asText(raw.game, 200);
   const achievements = Array.isArray(raw.achievements)
-    ? raw.achievements.map(sanitizeAchievementRef).filter(Boolean).slice(0, LIMITS.maxPackSize)
+    ? raw.achievements
+        .map((item) => sanitizeAchievementRef(item, { appid, gameName }))
+        .filter(Boolean)
+        .slice(0, LIMITS.maxPackSize)
     : [];
-  if (!appid || achievements.length === 0) return null;
+  if (achievements.length === 0) return null;
+
+  const firstGame = achievements.find((item) => item.appid) || {};
+  const uniqueGames = [];
+  const seenGames = new Set();
+  for (const item of achievements) {
+    if (!item.appid || seenGames.has(item.appid)) continue;
+    seenGames.add(item.appid);
+    uniqueGames.push({ appid: item.appid, name: item.gameName || 'Игра' });
+  }
 
   const status = STATUSES.has(raw.status) ? raw.status : (raw.completed ? 'completed' : 'active');
   const createdAt = asNumber(raw.createdAt, asNumber(raw.ts, Date.now()));
   const options = sanitizeOptions(raw.options);
+  const resolvedAppid = appid || firstGame.appid || 0;
   return {
     id: asText(raw.id, 80) || newId(),
-    appid,
-    gameName: asText(raw.gameName, 200) || asText(raw.game, 200) || 'Игра',
+    appid: uniqueGames.length === 1 ? uniqueGames[0].appid : resolvedAppid,
+    gameName:
+      gameName ||
+      (uniqueGames.length === 1
+        ? uniqueGames[0].name
+        : uniqueGames.length > 1
+          ? `${uniqueGames.length} игры`
+          : 'Игра'),
+    games: uniqueGames,
     mode: MODES.has(raw.mode) ? raw.mode : 'single',
     achievements,
     options,
@@ -271,7 +295,20 @@ export function saveUserData(data) {
 function sanitizePoolSource(value) {
   if (value === 'current' || value === 'all' || value === 'selected') return value;
   if (typeof value === 'string' && /^collection:[a-zA-Z0-9-]{1,80}$/.test(value)) return value;
-  return 'current';
+  return 'all';
+}
+
+function sanitizeWheelStyle(value) {
+  if (value === 'wheel' || value === 'ribbon') return value;
+  return 'gacha';
+}
+
+function sanitizeGameFilter(value) {
+  return value === 'new' || value === 'playing' ? value : 'all';
+}
+
+function sanitizeGamesStyle(value) {
+  return value === 'wheel' ? 'wheel' : 'gacha';
 }
 
 function sanitizeSelectedGames(raw) {
@@ -294,6 +331,10 @@ export function loadSettings() {
     sort: ['recent', 'name', 'playtime'].includes(raw?.sort) ? raw.sort : 'recent',
     poolSource: sanitizePoolSource(raw?.poolSource),
     poolSelected: sanitizeSelectedGames(raw?.poolSelected),
+    wheelStyle: sanitizeWheelStyle(raw?.wheelStyle),
+    gamesSource: sanitizePoolSource(raw?.gamesSource),
+    gamesFilter: sanitizeGameFilter(raw?.gamesFilter),
+    gamesStyle: sanitizeGamesStyle(raw?.gamesStyle),
   };
 }
 
@@ -303,6 +344,10 @@ export function saveSettings(settings) {
     sort: ['recent', 'name', 'playtime'].includes(settings?.sort) ? settings.sort : 'recent',
     poolSource: sanitizePoolSource(settings?.poolSource),
     poolSelected: sanitizeSelectedGames(settings?.poolSelected),
+    wheelStyle: sanitizeWheelStyle(settings?.wheelStyle),
+    gamesSource: sanitizePoolSource(settings?.gamesSource),
+    gamesFilter: sanitizeGameFilter(settings?.gamesFilter),
+    gamesStyle: sanitizeGamesStyle(settings?.gamesStyle),
   });
 }
 

@@ -1,46 +1,49 @@
-:root {
-  --bg-0: #070a15;
-  --bg-1: #0b1020;
-  --bg-2: #111731;
-  --bg-3: #171f3d;
-  --panel: rgba(17, 23, 49, 0.72);
-  --panel-strong: rgba(20, 27, 58, 0.94);
-  --panel-soft: rgba(255, 255, 255, 0.035);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --text: #e9edff;
-  --text-soft: #c3cae4;
-  --muted: #929cbe;
-  --faint: #667092;
-  --cyan: #38e6ff;
-  --cyan-deep: #0ba6d6;
-  --magenta: #ff4d9d;
-  --gold: #ffcf5c;
-  --orange: #ff9f43;
-  --green: #56e3a5;
+﻿:root {
+  --bg-0: #0a0618;
+  --bg-1: #120a2b;
+  --bg-2: #1a1038;
+  --bg-3: #261849;
+  --panel: rgba(27, 17, 54, 0.76);
+  --panel-strong: rgba(34, 21, 66, 0.95);
+  --panel-soft: rgba(255, 240, 255, 0.045);
+  --border: rgba(255, 213, 255, 0.1);
+  --border-strong: rgba(255, 213, 255, 0.18);
+  --text: #f8f1ff;
+  --text-soft: #ddd0f5;
+  --muted: #ad9dcd;
+  --faint: #7f6fa4;
+  --cyan: #ff8ac4;
+  --cyan-deep: #e0449a;
+  --pink: #ff6aaf;
+  --magenta: #c44dff;
+  --gold: #ffe45c;
+  --orange: #ffab4a;
+  --green: #6ef0b8;
   --red: #ff7186;
   --steam: #66c0f4;
-  --focus: #8cefff;
+  --focus: #ffe45c;
+  --accent-rgb: 255, 106, 175;
 
-  --grad-primary: linear-gradient(135deg, #42ecff 0%, #1b9cf5 55%, #2f6bff 100%);
-  --grad-gold: linear-gradient(135deg, #ffe28a 0%, #ffb93e 55%, #ff8a3c 100%);
-  --grad-panel: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
-  --grad-text: linear-gradient(100deg, #7ff5ff 0%, #57b7ff 45%, #ff7fbe 100%);
+  --grad-primary: linear-gradient(135deg, #ff9ccf 0%, #ff4f9a 52%, #b84bff 100%);
+  --grad-gold: linear-gradient(135deg, #fff3a0 0%, #ffe45c 48%, #ffb84d 100%);
+  --grad-panel: linear-gradient(180deg, rgba(255, 240, 255, 0.06), rgba(255, 240, 255, 0.014));
+  --grad-text: linear-gradient(100deg, #ffe45c 0%, #ff9ccf 46%, #cba8ff 100%);
 
-  --radius-xs: 8px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  --radius-xs: 9px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
   --radius-pill: 999px;
 
-  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 14px 40px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 30px 90px rgba(0, 0, 0, 0.55);
-  --shadow-cyan: 0 12px 34px rgba(56, 230, 255, 0.22);
-  --shadow-gold: 0 12px 34px rgba(255, 193, 64, 0.24);
+  --shadow-sm: 0 4px 14px rgba(6, 2, 16, 0.28);
+  --shadow-md: 0 14px 40px rgba(6, 2, 16, 0.4);
+  --shadow-lg: 0 30px 90px rgba(6, 2, 16, 0.58);
+  --shadow-cyan: 0 12px 34px rgba(var(--accent-rgb), 0.26);
+  --shadow-gold: 0 12px 34px rgba(255, 228, 92, 0.24);
 
-  --font-sans: "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", system-ui, -apple-system, sans-serif;
+  --font-sans: "Nunito", "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", system-ui, -apple-system, sans-serif;
+  --font-round: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI Variable", "Segoe UI", Roboto, system-ui, sans-serif;
   --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
   --container: 1260px;
@@ -68,25 +71,11 @@ body {
   font-size: 15px;
   line-height: 1.55;
   background:
-    radial-gradient(1000px 650px at 12% -10%, rgba(53, 118, 255, 0.22) 0%, transparent 60%),
-    radial-gradient(900px 600px at 108% 6%, rgba(255, 77, 157, 0.16) 0%, transparent 58%),
-    radial-gradient(900px 700px at 50% 110%, rgba(56, 230, 255, 0.08) 0%, transparent 60%),
-    linear-gradient(180deg, #0a0f20 0%, var(--bg-0) 55%, #05070f 100%);
+    radial-gradient(900px 560px at 50% -20%, rgba(196, 77, 255, 0.16) 0%, transparent 65%),
+    radial-gradient(720px 420px at 88% 4%, rgba(255, 106, 175, 0.1) 0%, transparent 62%),
+    linear-gradient(180deg, #160b31 0%, var(--bg-0) 62%, #06020e 100%);
   background-attachment: fixed;
   overflow-x: hidden;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: radial-gradient(circle at 50% 18%, #000 0%, transparent 75%);
 }
 
 h1,
@@ -101,6 +90,7 @@ h1,
 h2,
 h3,
 h4 {
+  font-family: var(--font-round);
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
@@ -126,7 +116,7 @@ a {
 }
 
 a:hover {
-  color: #9af3ff;
+  color: #ffc0e0;
 }
 
 img,
@@ -155,7 +145,7 @@ button {
 }
 
 ::selection {
-  background: rgba(56, 230, 255, 0.28);
+  background: rgba(var(--accent-rgb), 0.32);
   color: #fff;
 }
 
@@ -252,9 +242,9 @@ button {
 code {
   font-family: var(--font-mono);
   font-size: 0.9em;
-  color: #cbe9ff;
-  background: rgba(56, 230, 255, 0.08);
-  border: 1px solid rgba(56, 230, 255, 0.12);
+  color: #ffd9ef;
+  background: rgba(var(--accent-rgb), 0.08);
+  border: 1px solid rgba(var(--accent-rgb), 0.12);
   border-radius: 6px;
   padding: 1px 5px;
 }
@@ -267,7 +257,7 @@ code {
   padding: 10px 16px;
   border-radius: 10px;
   background: var(--cyan);
-  color: #001018;
+  color: #260a1c;
   font-weight: 700;
   transform: translateY(-150%);
   transition: transform 0.2s;

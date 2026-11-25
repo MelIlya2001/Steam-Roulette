@@ -82,6 +82,33 @@ export function image(src, alt, className, { lazy = true } = {}) {
   return img;
 }
 
+/** Маленький бейдж игры: иконка Steam или инициалы, если картинки нет. */
+export function gameBadge(url, name, className = 'game-badge') {
+  const box = el('span', {
+    class: className,
+    title: name || 'Игра',
+    'aria-hidden': 'true',
+  });
+  const safe = safeImageUrl(url);
+  if (safe) {
+    const img = el('img', {
+      src: safe,
+      alt: '',
+      loading: 'lazy',
+      decoding: 'async',
+      referrerpolicy: 'no-referrer',
+    });
+    img.addEventListener('error', () => {
+      img.remove();
+      box.textContent = initials(name || 'И', 1);
+    });
+    box.append(img);
+  } else {
+    box.textContent = initials(name || 'И', 1);
+  }
+  return box;
+}
+
 export function initials(name, max = 2) {
   const parts = String(name || '?')
     .trim()

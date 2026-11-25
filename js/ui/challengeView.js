@@ -1,8 +1,8 @@
-import { $, el, safeImageUrl, svgIcon } from '../core/dom.js';
+import { $, el, gameBadge, safeImageUrl, svgIcon } from '../core/dom.js';
 import { formatDate, formatDuration } from '../core/format.js';
 import { CHALLENGE_STATUS_LABELS, MODE_LABELS } from '../config.js';
 import { modeSummary } from '../domain/roulette.js';
-import { optionLabels, timerRemaining } from '../domain/challenges.js';
+import { challengeGames, challengeKey, optionLabels, timerRemaining } from '../domain/challenges.js';
 
 export function createChallengeView({ onCheck, onComplete, onAbandon, onOpenGame }) {
   const container = $('#activeChallenge');
@@ -18,18 +18,37 @@ export function createChallengeView({ onCheck, onComplete, onAbandon, onOpenGame
   }
 
   function achievementChip(achievement, progress) {
-    const done = Boolean(progress?.unlockedNames?.has(achievement.apiName));
+    const done = progress?.unlockedKeys
+      ? progress.unlockedKeys.has(challengeKey(achievement))
+      : Boolean(progress?.unlockedNames?.has(achievement.apiName));
     const iconUrl = safeImageUrl(achievement.icon);
-    const iconNode = iconUrl
-      ? el('img', { src: iconUrl, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })
-      : el('span', { class: 'challenge-ach__fallback', 'aria-hidden': 'true', text: '🏆' });
+    const iconBox = el('span', { class: 'challenge-ach__icon', 'aria-hidden': 'true' });
+    if (iconUrl) {
+      const img = el('img', { src: iconUrl, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+      img.addEventListener('error', () => {
+        img.remove();
+        iconBox.textContent = '🏆';
+      });
+      iconBox.append(img);
+    } else {
+      iconBox.textContent = '🏆';
+    }
+    if (achievement.appid) {
+      iconBox.append(gameBadge(achievement.gameIcon, achievement.gameName, 'challenge-ach__game-badge'));
+    }
     return el(
       'span',
       {
         class: 'challenge-ach' + (done ? ' is-done' : ''),
-        title: done ? achievement.name + ' — закрыто' : achievement.name,
+        title: [achievement.gameName, done ? achievement.name + ' — закрыто' : achievement.name]
+          .filter(Boolean)
+          .join(' · '),
       },
-      [iconNode, el('span', { text: achievement.name }), done ? el('span', { 'aria-hidden': 'true', text: '✓' }) : null],
+      [
+        iconBox,
+        el('span', { class: 'challenge-ach__name', text: achievement.name }),
+        done ? el('span', { 'aria-hidden': 'true', text: '✓' }) : null,
+      ],
     );
   }
 
@@ -96,6 +115,16 @@ export function createChallengeView({ onCheck, onComplete, onAbandon, onOpenGame
       progressLine = el('p', { class: 'challenge-progress', text });
     }
 
+    const games = challengeGames(challenge);
+    const gamesLine =
+      games.length > 1
+        ? el('p', {
+            class: 'challenge-card__games',
+            text: games.map((game) => game.name).join(' · '),
+            title: games.map((game) => game.name).join(', '),
+          })
+        : null;
+
     const timer = timerChip();
 
     const checkButton = el(
@@ -130,6 +159,7 @@ export function createChallengeView({ onCheck, onComplete, onAbandon, onOpenGame
       el('div', { class: 'challenge-card__main' }, [
         el('div', { class: 'challenge-card__top' }, chips),
         el('h2', { text: challenge.gameName }),
+        gamesLine,
         el('p', {
           class: 'challenge-card__sub',
           text: `${modeSummary(challenge.mode, challenge.achievements)} · принят ${formatDate(challenge.createdAt)}`,

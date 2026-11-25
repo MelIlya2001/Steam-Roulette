@@ -35,8 +35,8 @@ import {
 } from './services/steamAuth.js';
 import { DEMO_COLLECTIONS, DEMO_PROFILE } from './data/demoData.js';
 import { evaluateSiteAchievements } from './data/siteAchievements.js';
-import { filterAchievements } from './domain/achievements.js';
 import {
+  challengeGames,
   evaluateChallengeProgress,
   addChallengeToHistory,
   abandonChallenge,
@@ -45,7 +45,7 @@ import {
   findActiveChallenge,
   updateChallengeInHistory,
 } from './domain/challenges.js';
-import { pickWinners } from './domain/roulette.js';
+import { pickRandom, pickWinners, winnersGames } from './domain/roulette.js';
 import { createToast } from './ui/toast.js';
 import { createConfirmDialog } from './ui/confirmDialog.js';
 import { createHeader } from './ui/header.js';
@@ -61,6 +61,7 @@ import { createAchievementsView } from './ui/achievementsView.js';
 import { createStatsView } from './ui/statsView.js';
 import { createHistoryView } from './ui/historyView.js';
 import { createCollectionsDialog } from './ui/collectionsDialog.js';
+import { createGamesView } from './ui/gamesView.js';
 
 const AUTH_ERRORS = {
   state: 'Не удалось проверить вход: защитное состояние не совпало. Попробуйте войти снова.',
@@ -71,7 +72,8 @@ const AUTH_ERRORS = {
 };
 
 const TITLES = {
-  roulette: 'Рулетка',
+  roulette: 'Рулетка достижений',
+  games: 'Рулетка игр',
   achievements: 'Достижения сайта',
   stats: 'Статистика',
   history: 'История',
@@ -91,8 +93,13 @@ const state = {
   selectedAppid: 0,
   selectedGame: null,
   achievements: null,
+  achievementsLoading: false,
+  gameData: new Map(),
   achievementsToken: 0,
   libraryToken: 0,
+  poolToken: 0,
+  poolLoading: false,
+  poolLimit: 0,
   activeChallenge: null,
   challengeProgress: null,
   route: 'roulette',
@@ -100,13 +107,17 @@ const state = {
   libraryBusy: false,
   poolSource: initialSettings.poolSource,
   poolSelected: new Set(initialSettings.poolSelected),
+  gamesWheelSource: initialSettings.gamesSource,
+  gamesWheelFilter: initialSettings.gamesFilter,
+  gamesWheelResult: null,
+  gamesWheelSpinning: false,
   lastAchievementsError: '',
   pendingAchievementToasts: [],
   storageWarningShown: false,
 };
 
 let ui = null;
-let previewToken = 0;
+let poolRefreshTimer = 0;
 
 /* ------------------------------------------------------------------ */
 /* small helpers                                                       */
@@ -188,6 +199,13 @@ function savePoolState() {
   persistSettings();
 }
 
+/** Отменяет текущую массовую загрузку и сбрасывает лимит игр в пуле. */
+function invalidatePool() {
+  state.poolToken += 1;
+  state.poolLoading = false;
+  state.poolLimit = 0;
+}
+
 function syncPoolUi() {
   if (!ui) return;
   const bar = $('#poolBar');
@@ -198,6 +216,7 @@ function syncPoolUi() {
 
   if (poolCollectionId() && !findCollection(poolCollectionId())) {
     state.poolSource = state.games.length ? 'all' : 'current';
+    invalidatePool();
     savePoolState();
   }
 
@@ -237,25 +256,27 @@ function syncPoolUi() {
 
   const summary = $('#poolBarSummary');
   const hint = $('#poolHint');
+  const loadInfo = poolGamesForLoading();
   let summaryText = 'Выберите, какие игры участвуют в прокрутке.';
-  let hintText = 'Рулетка использует достижения выбранной игры.';
+  let hintText = 'Достижения выбранных игр собираются в один общий пул.';
 
   if (state.poolSource === 'all') {
-    const count = state.games.length;
-    summaryText = `Пул: вся библиотека (${count}).`;
-    hintText = 'При каждой прокрутке случайная игра, достижения загрузятся автоматически.';
+    summaryText = `Пул: вся библиотека (${state.games.length}).`;
+    hintText = loadInfo.truncated
+      ? `Достижения всех игр сразу в одном пуле. Сейчас загружаем ${loadInfo.games.length} из ${loadInfo.totalGames} игр.`
+      : 'Достижения всех игр сразу в одном общем пуле.';
   } else if (state.poolSource === 'selected') {
     summaryText = `Пул: выбранные игры (${selectedIds.length}).`;
     hintText = selectedIds.length
-      ? 'При каждой прокрутке случайная игра из отмеченных.'
-      : 'Отметьте игры в библиотеке, чтобы добавить их в пул.';
+      ? 'Достижения всех отмеченных игр сразу в одном общем пуле.'
+      : 'Отметьте игры в библиотеке, чтобы добавить их достижения в пул.';
   } else if (poolCollectionId()) {
     const collection = findCollection(poolCollectionId());
     if (collection) {
       const available = gamePool().length;
       summaryText = `Пул: коллекция «${collection.name}» (${available} из ${collection.appids.length}).`;
       hintText = available
-        ? 'При каждой прокрутке случайная игра из этой коллекции.'
+        ? 'Достижения всех игр коллекции сразу в одном общем пуле.'
         : 'В загруженной библиотеке нет игр из этой коллекции.';
     }
   } else if (state.selectedGame) {
@@ -265,15 +286,6 @@ function syncPoolUi() {
 
   if (summary) summary.textContent = summaryText;
   if (hint) hint.textContent = hintText;
-
-  const poolSize = gamePool().length;
-  const externalPool = state.poolSource !== 'current' && poolSize > 0;
-  ui.rouletteView.setExternalPool(
-    externalPool,
-    poolSize
-      ? 'В этой игре нет подходящих достижений. При прокрутке будет выбрана другая игра из пула.'
-      : 'В выбранном пуле нет доступных игр.',
-  );
 
   ui.libraryView.setPoolSelected([...state.poolSelected]);
 
@@ -297,22 +309,14 @@ function setPoolSource(source, { preview = true } = {}) {
     source.startsWith('collection:') && findCollection(poolCollectionIdFrom(source));
   if (!['current', 'all', 'selected'].includes(source) && !validCollection) return;
   state.poolSource = source;
+  invalidatePool();
   savePoolState();
   syncPoolUi();
-  if (preview) void ensurePoolPreview();
+  if (preview) void ensurePool();
 }
 
 function poolCollectionIdFrom(source) {
   return source.startsWith('collection:') ? source.slice('collection:'.length) : '';
-}
-
-function shuffleGames(list) {
-  const result = [...list];
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const random = Math.floor(Math.random() * (index + 1));
-    [result[index], result[random]] = [result[random], result[index]];
-  }
-  return result;
 }
 
 function handleTogglePool(appid, checked) {
@@ -325,15 +329,23 @@ function handleTogglePool(appid, checked) {
       return;
     }
     state.poolSelected.add(id);
-    if (state.poolSource === 'current') state.poolSource = 'selected';
+    if (state.poolSource === 'current') {
+      state.poolSource = 'selected';
+      invalidatePool();
+    }
   } else {
     state.poolSelected.delete(id);
     if (state.poolSource === 'selected' && selectedPoolIds().length === 0) {
-      state.poolSource = 'current';
+      state.poolSource = 'all';
+      invalidatePool();
     }
   }
   savePoolState();
   syncPoolUi();
+  if (state.poolSource === 'selected') {
+    state.poolLimit = 0;
+    schedulePoolRefresh();
+  }
 }
 
 function handlePoolSelectVisible() {
@@ -351,8 +363,10 @@ function handlePoolSelectVisible() {
   }
   if (added) {
     state.poolSource = 'selected';
+    invalidatePool();
     savePoolState();
     syncPoolUi();
+    schedulePoolRefresh();
     ui.toast.success(`Добавлено в пул: ${added}.`);
   } else {
     ui.toast.info('Все видимые игры уже отмечены.');
@@ -362,9 +376,13 @@ function handlePoolSelectVisible() {
 function handlePoolClear() {
   if (state.poolSelected.size === 0) return;
   state.poolSelected.clear();
-  if (state.poolSource === 'selected') state.poolSource = 'current';
+  if (state.poolSource === 'selected') {
+    state.poolSource = 'all';
+    invalidatePool();
+  }
   savePoolState();
   syncPoolUi();
+  schedulePoolRefresh();
   ui.toast.info('Отметки игр сняты.');
 }
 
@@ -420,7 +438,7 @@ function handleUseCollection(id) {
   }
   setPoolSource('collection:' + collection.id, { preview: false });
   ui.collectionsDialog.close();
-  void ensurePoolPreview();
+  void ensurePool();
   ui.toast.info(`Пул: коллекция «${collection.name}».`);
 }
 
@@ -438,39 +456,257 @@ async function handleDeleteCollection(id) {
   state.userData.collections = userCollections().filter((item) => item.id !== id);
   if (state.poolSource === 'collection:' + id) {
     state.poolSource = state.games.length ? 'all' : 'current';
+    invalidatePool();
     savePoolState();
   }
   persist();
   syncCollections();
+  if (state.poolSource !== 'current') void ensurePool();
   ui.toast.info('Коллекция удалена.');
 }
 
-async function ensurePoolPreview() {
-  if (!ui || !state.api || state.spinning || state.selectedGame) return;
-  if (state.poolSource === 'current') return;
-  const candidates = poolCandidates(gamePool());
-  if (!candidates.length) return;
+function poolGamesForLoading() {
+  const all = poolCandidates(gamePool());
+  const defaultLimit = state.poolSource === 'all' ? LIMITS.poolAllLoad : LIMITS.poolLoadGames;
+  const maxLimit = Math.min(all.length, LIMITS.poolMaxGames);
+  const requested = state.poolLimit || defaultLimit;
+  const limit = Math.max(1, Math.min(requested, maxLimit || 1));
+  return {
+    games: all.slice(0, limit),
+    totalGames: all.length,
+    truncated: all.length > limit,
+  };
+}
 
+function schedulePoolRefresh() {
+  if (poolRefreshTimer) window.clearTimeout(poolRefreshTimer);
+  poolRefreshTimer = window.setTimeout(() => {
+    poolRefreshTimer = 0;
+    void ensurePool();
+  }, 280);
+}
+
+async function runPoolQueue(games, worker, concurrency = LIMITS.poolConcurrency) {
+  let cursor = 0;
+  const runners = Array.from({ length: Math.min(concurrency, games.length) }, async () => {
+    while (cursor < games.length) {
+      const index = cursor;
+      cursor += 1;
+      await worker(games[index], index);
+    }
+  });
+  await Promise.all(runners);
+}
+
+async function loadPoolData({ force = false } = {}) {
+  if (!ui || !state.api || state.spinning) return false;
   const session = state.session;
-  const token = ++previewToken;
-  const game = candidates[Math.floor(Math.random() * candidates.length)];
-  ui.rouletteView.showLoading(
-    `Открываем «${game.name}»…`,
-    'Это предпросмотр игры из пула. При прокрутке игра выбирается заново.',
-  );
+  const token = ++state.poolToken;
+  state.poolLoading = true;
 
-  try {
-    const data = await state.api.getGameAchievements(session?.steamid || '', game.appid);
-    if (token !== previewToken || state.session !== session || state.selectedGame) return;
-    applyGameData(game, data);
-  } catch (error) {
-    if (token !== previewToken || state.session !== session) return;
-    const message = describeSteamError(error);
-    if (error?.code === 'key-or-privacy') {
+  const { games, totalGames, truncated } = poolGamesForLoading();
+  if (games.length === 0) {
+    state.poolLoading = false;
+    ui.rouletteView.setPool([], { loading: false, total: 0, totalGames: 0 });
+    ui.rouletteView.showPoolEmpty(
+      state.poolSource === 'selected' ? 'Нет выбранных игр' : 'В пуле нет игр',
+      state.poolSource === 'selected'
+        ? 'Отметьте игры в библиотеке — их достижения появятся здесь сразу.'
+        : 'Выберите другой источник игр или обновите библиотеку.',
+    );
+    return false;
+  }
+
+  const results = [];
+  const pending = [];
+  for (const game of games) {
+    const cached = state.gameData.get(game.appid);
+    if (!force && cached?.data) results.push(cached);
+    else pending.push(game);
+  }
+
+  let loaded = results.length;
+  let errors = 0;
+  let lastError = null;
+  let stopped = false;
+  let lastRender = 0;
+  const update = (isLoading = true) => {
+    if (token !== state.poolToken) return;
+    const now = Date.now();
+    if (isLoading && now - lastRender < 220 && loaded < games.length) return;
+    lastRender = now;
+    ui.rouletteView.setPool([...results], {
+      loading: isLoading,
+      loaded,
+      total: games.length,
+      errors,
+      truncated,
+      totalGames,
+    });
+  };
+
+  update(true);
+
+  await runPoolQueue(pending, async (game) => {
+    if (stopped) return;
+    if (token !== state.poolToken || state.session !== session) return;
+    try {
+      const data = await state.api.getGameAchievements(session.steamid || '', game.appid, { force });
+      if (token !== state.poolToken || state.session !== session) return;
+      const entry = { game, data };
+      state.gameData.set(game.appid, entry);
+      results.push(entry);
+      loaded += 1;
+      update(true);
+    } catch (error) {
+      if (token !== state.poolToken || state.session !== session) return;
+      errors += 1;
+      lastError = error;
+      loaded += 1;
+      if (['key-or-privacy', 'network', 'timeout', 'bridge', 'no-key'].includes(error?.code)) {
+        // Дальше будет только больше одинаковых ошибок — не тратим запросы.
+        stopped = true;
+      }
+      update(true);
+    }
+  });
+
+  if (token !== state.poolToken || state.session !== session) return false;
+  state.poolLoading = false;
+  ui.rouletteView.setPool(results, {
+    loading: false,
+    loaded,
+    total: games.length,
+    errors,
+    truncated,
+    totalGames,
+  });
+  renderActiveChallenge();
+
+  if (results.length === 0 && lastError) {
+    const message = describeSteamError(lastError);
+    if (lastError.code === 'key-or-privacy') {
       showKeyCard();
       ui.apiKeyCard.setStatus('Steam отклонил запрос достижений. Проверьте ключ и приватность.', 'error');
     }
-    ui.rouletteView.showError(message, () => void ensurePoolPreview());
+    ui.rouletteView.showError(message, () => void loadPoolData({ force: true }));
+    ui.toast.error(message);
+    return false;
+  }
+  if (errors > 0) {
+    ui.toast.warning(`Не удалось загрузить достижения ${errors} игр(ы). Остальные в пуле.`);
+  }
+  return results.length > 0;
+}
+
+async function ensurePool({ force = false } = {}) {
+  if (!ui || state.spinning) return;
+  if (!state.api) {
+    ui.rouletteView.showEmpty();
+    return;
+  }
+  if (state.poolSource === 'current') {
+    if (!state.selectedGame) {
+      ui.rouletteView.showPoolEmpty(
+        'Выберите игру',
+        'Нажмите на игру в библиотеке — её достижения появятся в пуле.',
+      );
+      return;
+    }
+    if (state.selectedGame && state.achievements && !force) {
+      ui.rouletteView.setGame(state.selectedGame, state.achievements);
+      return;
+    }
+    if (state.achievementsLoading) return;
+    await loadGameAchievements(state.selectedGame, { force, silent: true });
+    return;
+  }
+  if (state.poolLoading && !force) return;
+  await loadPoolData({ force });
+}
+
+/** Перерисовывает пул из уже загруженного кэша, без сетевых запросов. */
+function renderPoolFromCache() {
+  if (!ui || !state.api) return;
+  const { games, totalGames, truncated } = poolGamesForLoading();
+  const results = games
+    .map((game) => state.gameData.get(game.appid))
+    .filter((entry) => entry?.data);
+  ui.rouletteView.setPool(results, {
+    loading: false,
+    loaded: results.length,
+    total: games.length,
+    truncated,
+    totalGames,
+  });
+}
+
+function loadMorePool() {
+  const info = poolGamesForLoading();
+  if (!info.truncated) return;
+  state.poolLimit = Math.min(info.games.length + LIMITS.poolLoadStep, LIMITS.poolMaxGames);
+  void loadPoolData();
+}
+
+/* ------------------------------------------------------------------ */
+/* games roulette                                                      */
+/* ------------------------------------------------------------------ */
+
+function gamesWheelPool() {
+  if (!state.games.length) return [];
+  let list = [...state.games];
+  const source = state.gamesWheelSource;
+  if (source === 'selected') {
+    const ids = new Set(selectedPoolIds());
+    list = list.filter((game) => ids.has(game.appid));
+  } else if (source.startsWith('collection:')) {
+    const collection = findCollection(source.slice('collection:'.length));
+    const ids = new Set(collection?.appids || []);
+    list = list.filter((game) => ids.has(game.appid));
+  }
+  if (state.gamesWheelFilter === 'new') {
+    list = list.filter((game) => (Number(game.playtime) || 0) === 0);
+  } else if (state.gamesWheelFilter === 'playing') {
+    list = list.filter((game) => (Number(game.playtime2Weeks) || 0) > 0);
+  }
+  return list;
+}
+
+function syncGamesWheel() {
+  if (!ui) return;
+  if (state.gamesWheelSource.startsWith('collection:')) {
+    const id = state.gamesWheelSource.slice('collection:'.length);
+    if (!findCollection(id)) {
+      state.gamesWheelSource = 'all';
+      state.settings.gamesSource = 'all';
+      persistSettings();
+    }
+  }
+  ui.gamesView.setPool({
+    games: gamesWheelPool(),
+    collections: userCollections(),
+    source: state.gamesWheelSource,
+    filter: state.gamesWheelFilter,
+  });
+}
+
+async function handleGamesSpin() {
+  if (state.gamesWheelSpinning || !state.session) return;
+  const pool = gamesWheelPool();
+  if (!pool.length) {
+    ui.toast.warning('В пуле нет игр. Измените источник или фильтр.');
+    return;
+  }
+  const winner = pickRandom(pool);
+  if (!winner) return;
+  state.gamesWheelSpinning = true;
+  try {
+    const ok = await ui.gamesView.playSpin(pool, winner);
+    if (!ok) return;
+    state.gamesWheelResult = winner;
+    ui.gamesView.showResult(winner);
+  } finally {
+    state.gamesWheelSpinning = false;
   }
 }
 
@@ -534,6 +770,23 @@ function renderSecondaryViews() {
   }
 }
 
+function progressFromCache(challenge) {
+  const progressByGame = {};
+  let found = false;
+  for (const game of challengeGames(challenge)) {
+    const entry = state.gameData.get(game.appid);
+    if (!entry?.data) continue;
+    const map = {};
+    for (const achievement of entry.data.achievements) {
+      map[achievement.apiName] = achievement.unlocked;
+    }
+    progressByGame[game.appid] = map;
+    found = true;
+  }
+  if (!found) return null;
+  return progressByGame;
+}
+
 function renderActiveChallenge() {
   if (!ui || !state.session) return;
   const active = findActiveChallenge(state.userData.history);
@@ -543,27 +796,32 @@ function renderActiveChallenge() {
     return;
   }
 
+  const progressMap =
+    state.challengeProgress?.id === active.id
+      ? state.challengeProgress.progress
+      : progressFromCache(active);
   let progress = null;
-  if (state.challengeProgress?.appid === active.appid) {
-    progress = state.challengeProgress.progress;
-  } else if (
-    state.achievements &&
-    state.selectedGame &&
-    state.selectedGame.appid === active.appid
-  ) {
-    const map = {};
-    for (const achievement of state.achievements.achievements) {
-      map[achievement.apiName] = achievement.unlocked;
-    }
-    const evaluated = evaluateChallengeProgress(active, map);
+  if (progressMap) {
+    const evaluated = evaluateChallengeProgress(active, progressMap);
     progress = {
       achieved: evaluated.achieved,
       total: evaluated.total,
-      unlockedNames: evaluated.unlockedNames,
+      unlockedKeys: evaluated.unlockedKeys,
     };
   }
 
   ui.challengeView.render(active, { progress, demo: isDemo() });
+}
+
+function refreshPoolAfterProgress() {
+  if (!ui) return;
+  if (state.poolSource === 'current') {
+    if (state.selectedGame && state.achievements) {
+      ui.rouletteView.setGame(state.selectedGame, state.achievements);
+    }
+    return;
+  }
+  if (state.route === 'roulette') renderPoolFromCache();
 }
 
 /* ------------------------------------------------------------------ */
@@ -587,14 +845,17 @@ function registerCompleted(challenge) {
   if (challenge.options.screenshot) stats.screenshotCompleted += 1;
 }
 
-function registerSpin(game, mode) {
+function registerSpin(games, mode) {
   const stats = state.userData.stats;
   stats.spins += 1;
   stats.byMode[mode] = (stats.byMode[mode] || 0) + 1;
-  const entry = stats.byGame[String(game.appid)] || { name: game.name, spins: 0 };
-  entry.name = game.name;
-  entry.spins += 1;
-  stats.byGame[String(game.appid)] = entry;
+  for (const game of games || []) {
+    if (!game?.appid) continue;
+    const entry = stats.byGame[String(game.appid)] || { name: game.name, spins: 0 };
+    entry.name = game.name;
+    entry.spins += 1;
+    stats.byGame[String(game.appid)] = entry;
+  }
   stats.lastSpinAt = Date.now();
   if (!stats.firstSpinAt) stats.firstSpinAt = stats.lastSpinAt;
   const hour = new Date().getHours();
@@ -627,7 +888,13 @@ function applyRoute() {
   ui.header.setRoute(route);
   document.title = `${titleForRoute(route)} — ${APP.name}`;
 
-  if (route === 'achievements') {
+  if (route === 'roulette') {
+    if (state.api && !state.poolLoading && ui.rouletteView.getGames().length === 0) {
+      void ensurePool();
+    }
+  } else if (route === 'games') {
+    syncGamesWheel();
+  } else if (route === 'achievements') {
     ui.achievementsView.render(state.userData.stats, state.userData.siteAchievements);
   } else if (route === 'stats') {
     ui.statsView.render(state.userData.stats);
@@ -656,19 +923,24 @@ function resetSessionUi() {
   state.selectedAppid = 0;
   state.selectedGame = null;
   state.achievements = null;
+  state.achievementsLoading = false;
+  state.gameData.clear();
   state.achievementsToken += 1;
   state.libraryToken += 1;
-  previewToken += 1;
+  invalidatePool();
   state.challengeProgress = null;
   state.activeChallenge = null;
   state.spinning = false;
   state.libraryBusy = false;
+  state.gamesWheelResult = null;
+  state.gamesWheelSpinning = false;
   state.pendingAchievementToasts = [];
   ui.resultDialog.close();
   ui.settingsDialog.close();
   ui.collectionsDialog.close();
   ui.libraryView.clear();
   ui.rouletteView.showEmpty();
+  ui.gamesView.clear();
   ui.challengeView.clear();
   ui.apiKeyCard.clear();
   ui.achievementsView.clear();
@@ -685,6 +957,8 @@ function showLogin() {
   state.route = 'roulette';
   state.poolSource = state.settings.poolSource;
   state.poolSelected = new Set(state.settings.poolSelected);
+  state.gamesWheelSource = state.settings.gamesSource;
+  state.gamesWheelFilter = state.settings.gamesFilter;
   resetSessionUi();
   ui.header.setVisible(false);
   ui.header.clear();
@@ -713,7 +987,8 @@ function beginRealSession(session, { forceProfile = false } = {}) {
 
   if (previous?.steamid && previous.steamid !== session.steamid) {
     state.poolSelected.clear();
-    state.poolSource = 'current';
+    state.poolSource = 'all';
+    invalidatePool();
     savePoolState();
   }
 
@@ -755,6 +1030,8 @@ function startDemo() {
   state.userData.collections = structuredClone(DEMO_COLLECTIONS);
   state.poolSource = 'all';
   state.poolSelected = new Set();
+  state.gamesWheelSource = 'all';
+  state.gamesWheelFilter = 'all';
   state.api = createDemoApi();
   resetSessionUi();
   enterApp();
@@ -810,7 +1087,6 @@ async function loadLibrary({ force = false } = {}) {
 
   const token = ++state.libraryToken;
   const session = state.session;
-  previewToken += 1;
   state.libraryBusy = true;
   ui.libraryView.setLoading(force ? 'Обновляем библиотеку…' : 'Загружаем библиотеку…');
   try {
@@ -828,21 +1104,29 @@ async function loadLibrary({ force = false } = {}) {
       savePoolState();
     }
 
+    for (const game of state.games) {
+      const entry = state.gameData.get(game.appid);
+      if (entry) entry.game = game;
+    }
+
     if (state.selectedAppid) {
       const selected = state.games.find((game) => game.appid === state.selectedAppid);
       if (!selected) {
         state.selectedAppid = 0;
         state.selectedGame = null;
         state.achievements = null;
-        ui.rouletteView.showEmpty();
       } else {
         state.selectedGame = selected;
-        if (state.achievements) ui.rouletteView.setGame(selected, state.achievements);
+        if (state.achievements && state.poolSource === 'current') {
+          ui.rouletteView.setGame(selected, state.achievements);
+        }
       }
     }
 
     syncCollections();
-    void ensurePoolPreview();
+    syncGamesWheel();
+    renderActiveChallenge();
+    if (state.route === 'roulette') void ensurePool();
 
     if (state.games.length === 0) {
       ui.toast.info('Библиотека пуста. Проверьте «Детали игр» в настройках приватности Steam.');
@@ -867,8 +1151,9 @@ function applyGameData(game, data) {
   state.selectedAppid = game.appid;
   state.selectedGame = game;
   state.achievements = data;
+  if (data) state.gameData.set(game.appid, { game, data });
   ui.libraryView.setSelected(game.appid);
-  ui.rouletteView.setGame(game, data);
+  if (state.poolSource === 'current') ui.rouletteView.setGame(game, data);
   renderActiveChallenge();
   syncPoolUi();
 }
@@ -881,6 +1166,7 @@ async function loadGameAchievements(game, { force = false, silent = false } = {}
   }
 
   const token = ++state.achievementsToken;
+  state.achievementsLoading = true;
   state.selectedAppid = game.appid;
   state.selectedGame = game;
   state.achievements = null;
@@ -920,7 +1206,10 @@ async function loadGameAchievements(game, { force = false, silent = false } = {}
     else ui.toast.error(message);
     return null;
   } finally {
-    if (token === state.achievementsToken) ui.rouletteView.setRefreshing(false);
+    if (token === state.achievementsToken) {
+      state.achievementsLoading = false;
+      ui.rouletteView.setRefreshing(false);
+    }
   }
 }
 
@@ -930,9 +1219,15 @@ function selectGame(game) {
     ui.toast.warning('Дождитесь остановки рулетки.');
     return;
   }
-  previewToken += 1;
+  if (state.poolSource !== 'current') {
+    state.poolSource = 'current';
+    invalidatePool();
+    savePoolState();
+    syncPoolUi();
+  }
   if (state.selectedAppid === game.appid && state.achievements) {
     ui.libraryView.setSelected(game.appid);
+    ui.rouletteView.setGame(game, state.achievements);
     $('#stage')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
@@ -945,83 +1240,46 @@ function selectGame(game) {
 /* ------------------------------------------------------------------ */
 
 async function resolveSpinContext() {
-  const filters = ui.rouletteView.getFilters();
   const session = state.session;
 
   if (state.poolSource === 'current') {
     if (!state.selectedGame || !state.achievements) {
       return { error: 'Выберите игру в библиотеке.' };
     }
-    const pool = filterAchievements(state.achievements.achievements, filters);
+    const pool = ui.rouletteView.getPool();
     if (!pool.length) {
       return { error: 'В пуле нет достижений. Измените фильтры.' };
     }
-    return { game: state.selectedGame, pool };
+    return { pool };
   }
 
   if (!state.games.length) {
     return { error: 'Библиотека ещё не загружена. Подключите API-ключ и обновите библиотеку.' };
   }
-  const sourceGames = gamePool();
-  if (!sourceGames.length) {
+
+  if (ui.rouletteView.isLoading()) {
+    return { error: 'Достижения ещё загружаются. Подождите немного и нажмите «Крутить».' };
+  }
+
+  let pool = ui.rouletteView.getPool();
+  if (!pool.length) {
+    await ensurePool();
+    if (!state.session || state.session !== session) return { cancelled: true };
+    pool = ui.rouletteView.getPool();
+  }
+  if (!pool.length) {
     return {
       error:
         state.poolSource === 'selected'
-          ? 'В пуле нет игр. Отметьте игры в библиотеке.'
-          : 'В выбранном пуле нет игр. Выберите другой источник.',
+          ? 'В пуле нет достижений выбранных игр. Отметьте другие игры или измените фильтры.'
+          : 'В пуле нет достижений. Измените фильтры или выберите другой источник.',
     };
   }
-
-  const candidates = shuffleGames(poolCandidates(sourceGames)).slice(0, LIMITS.poolGameTries);
-  ui.rouletteView.showLoading(
-    'Выбираем игру из пула…',
-    'Рулетка случайно выбирает игру и загружает её достижения.',
-  );
-
-  let lastError = null;
-  for (const game of candidates) {
-    if (!state.session || state.session !== session) return { cancelled: true };
-    let data = null;
-
-    if (state.selectedGame?.appid === game.appid && state.achievements) {
-      data = state.achievements;
-    } else {
-      try {
-        data = await state.api.getGameAchievements(session.steamid || '', game.appid);
-      } catch (error) {
-        if (!state.session || state.session !== session) return { cancelled: true };
-        lastError = error;
-        if (['key-or-privacy', 'network', 'timeout', 'bridge', 'no-key'].includes(error?.code)) break;
-        continue;
-      }
-    }
-
-    if (!data?.achievements?.length) continue;
-    const pool = filterAchievements(data.achievements, filters);
-    if (!pool.length) continue;
-
-    applyGameData(game, data);
-    return { game, pool };
-  }
-
-  const message = lastError
-    ? describeSteamError(lastError)
-    : 'Не удалось найти игру с подходящими достижениями. Измените фильтры или пул игр.';
-  if (lastError?.code === 'key-or-privacy') {
-    showKeyCard();
-    ui.apiKeyCard.setStatus('Steam отклонил запрос достижений. Проверьте ключ и приватность.', 'error');
-  }
-  if (state.selectedGame && state.achievements) {
-    ui.rouletteView.setGame(state.selectedGame, state.achievements);
-  } else {
-    ui.rouletteView.showError(message, () => void handleSpin());
-  }
-  return { error: message };
+  return { pool };
 }
 
 async function handleSpin() {
   if (state.spinning) return;
-  previewToken += 1;
   if (!state.api) {
     showKeyCard();
     ui.toast.warning('Сначала подключите Steam Web API ключ.');
@@ -1045,7 +1303,7 @@ async function handleSpin() {
       return;
     }
 
-    const { game, pool } = context;
+    const { pool } = context;
     const mode = ui.rouletteView.getMode();
     const packSize = ui.rouletteView.getPackSize();
     const winners = pickWinners(pool, mode, packSize);
@@ -1054,7 +1312,8 @@ async function handleSpin() {
       return;
     }
 
-    registerSpin(game, mode);
+    const games = winnersGames(winners);
+    registerSpin(games, mode);
     evaluateAchievements({ announce: false });
 
     const ok = await ui.rouletteView.playSpin(winners);
@@ -1065,8 +1324,8 @@ async function handleSpin() {
     }
     resultOpened = true;
     ui.resultDialog.open({
-      gameName: game.name,
-      game,
+      gameName: games.length === 1 ? games[0].name : `${games.length} игры`,
+      games,
       mode,
       winners,
       demo: isDemo(),
@@ -1091,8 +1350,6 @@ function handleResultAction(action, options, result) {
   }
 
   const challenge = createChallenge({
-    appid: result.game.appid,
-    gameName: result.gameName,
     mode: result.mode,
     winners: result.winners,
     options,
@@ -1134,19 +1391,51 @@ async function handleCheckChallenge(challenge) {
   }
 
   const session = state.session;
+  const games = challengeGames(challenge);
+  if (!games.length) {
+    ui.toast.warning('В вызове нет игр для проверки.');
+    return;
+  }
+
   ui.challengeView.setBusy(true);
   try {
-    const result = await state.api.getFreshPlayerProgress(session.steamid || '', challenge.appid);
-    if (state.session !== session) return;
-    const evaluated = evaluateChallengeProgress(challenge, result.progress);
-    state.challengeProgress = {
-      appid: challenge.appid,
-      progress: {
-        achieved: evaluated.achieved,
-        total: evaluated.total,
-        unlockedNames: evaluated.unlockedNames,
-      },
-    };
+    const progressByGame = {};
+    const failures = [];
+    let fatalError = null;
+
+    for (const game of games) {
+      if (state.session !== session) return;
+      try {
+        const result = await state.api.getFreshPlayerProgress(session.steamid || '', game.appid);
+        if (state.session !== session) return;
+        progressByGame[game.appid] = result.progress;
+      } catch (error) {
+        if (state.session !== session) return;
+        if (['key-or-privacy', 'network', 'timeout', 'bridge', 'no-key'].includes(error?.code)) {
+          fatalError = error;
+          break;
+        }
+        failures.push(error);
+      }
+    }
+
+    if (Object.keys(progressByGame).length === 0) {
+      throw fatalError || failures[0] || new Error('progress-unavailable');
+    }
+
+    const evaluated = evaluateChallengeProgress(challenge, progressByGame);
+    state.challengeProgress = { id: challenge.id, progress: progressByGame };
+
+    for (const [appid, progress] of Object.entries(progressByGame)) {
+      const entry = state.gameData.get(Number(appid));
+      if (!entry?.data) continue;
+      for (const achievement of entry.data.achievements) {
+        if (Object.prototype.hasOwnProperty.call(progress, achievement.apiName)) {
+          achievement.unlocked = progress[achievement.apiName] === true;
+        }
+      }
+      entry.data.fetchedAt = Date.now();
+    }
 
     if (evaluated.complete) {
       const completed = completeChallenge(challenge);
@@ -1157,27 +1446,17 @@ async function handleCheckChallenge(challenge) {
       evaluateAchievements();
       persist();
       renderActiveChallenge();
-
-      if (
-        state.achievements &&
-        state.selectedGame &&
-        state.selectedGame.appid === completed.appid
-      ) {
-        for (const achievement of state.achievements.achievements) {
-          if (Object.prototype.hasOwnProperty.call(result.progress, achievement.apiName)) {
-            achievement.unlocked = result.progress[achievement.apiName] === true;
-          }
-        }
-        state.achievements.fetchedAt = Date.now();
-        ui.rouletteView.setData(state.achievements);
-      }
-
+      refreshPoolAfterProgress();
       ui.toast.success('Steam подтвердил выполнение вызова!');
       return;
     }
 
     renderActiveChallenge();
-    ui.toast.info(`Закрыто ${evaluated.achieved} из ${evaluated.total}. Продолжай!`);
+    refreshPoolAfterProgress();
+    const failedNote = failures.length
+      ? ` Не удалось проверить игр: ${failures.length}.`
+      : '';
+    ui.toast.info(`Закрыто ${evaluated.achieved} из ${evaluated.total}.${failedNote}`);
   } catch (error) {
     if (state.session !== session) return;
     const message = describeSteamError(error);
@@ -1233,14 +1512,19 @@ async function handleAbandonChallenge(challenge) {
   ui.toast.info('Вызов снят.');
 }
 
-function handleOpenGame(challenge) {
-  if (!challenge) return;
+function handleOpenGame(target) {
+  if (!target) return;
+  const isChallenge = Array.isArray(target.achievements);
+  const appid = Number(
+    isChallenge ? target.achievements[0]?.appid || target.appid : target.appid,
+  );
+  if (!appid) return;
   if (!state.api) {
     showKeyCard();
     ui.toast.warning('Сначала подключите Steam Web API ключ.');
     return;
   }
-  const game = state.games.find((item) => item.appid === challenge.appid);
+  const game = state.games.find((item) => item.appid === appid);
   navigate('roulette');
   if (!game) {
     ui.toast.warning('Этой игры нет в загруженной библиотеке Steam.');
@@ -1329,10 +1613,15 @@ async function handleForgetKey() {
   state.selectedAppid = 0;
   state.selectedGame = null;
   state.achievements = null;
+  state.achievementsLoading = false;
+  state.gameData.clear();
   state.achievementsToken += 1;
+  invalidatePool();
   state.challengeProgress = null;
+  state.gamesWheelResult = null;
   ui.libraryView.setMessage('API-ключ удалён. Введите новый ключ, чтобы снова загрузить библиотеку.');
   ui.rouletteView.showEmpty();
+  ui.gamesView.clear();
   ui.apiKeyCard.reset();
   showKeyCard();
   ui.apiKeyCard.focus();
@@ -1426,9 +1715,11 @@ async function handleImportFile(file) {
   renderSecondaryViews();
   if (state.poolSource.startsWith('collection:') && !findCollection(poolCollectionId())) {
     state.poolSource = state.games.length ? 'all' : 'current';
+    invalidatePool();
     savePoolState();
   }
   syncCollections();
+  syncGamesWheel();
   ui.toast.success('Данные импортированы.');
 }
 
@@ -1448,6 +1739,8 @@ async function handleWipe() {
   state.settings = loadSettings();
   state.poolSource = state.settings.poolSource;
   state.poolSelected = new Set(state.settings.poolSelected);
+  state.gamesWheelSource = state.settings.gamesSource;
+  state.gamesWheelFilter = state.settings.gamesFilter;
   state.userData = createDefaultUserData();
   state.pendingAchievementToasts = [];
   await deleteCacheDatabase().catch(() => {});
@@ -1510,12 +1803,28 @@ async function handleRefreshLibrary() {
 }
 
 async function handleRefreshAchievements() {
-  if (!state.selectedGame) {
-    ui.toast.warning('Сначала выберите игру.');
+  if (!state.api) {
+    showKeyCard();
+    ui.toast.warning('Сначала подключите Steam Web API ключ.');
     return;
   }
-  const data = await loadGameAchievements(state.selectedGame, { force: true, silent: true });
-  if (data) ui.toast.success('Достижения обновлены.');
+  if (state.poolSource === 'current') {
+    if (!state.selectedGame) {
+      ui.toast.warning('Сначала выберите игру.');
+      return;
+    }
+    const data = await loadGameAchievements(state.selectedGame, { force: true, silent: true });
+    if (data) ui.toast.success('Достижения обновлены.');
+    return;
+  }
+
+  ui.rouletteView.setRefreshing(true);
+  try {
+    const ok = await loadPoolData({ force: true });
+    if (ok) ui.toast.success('Достижения в пуле обновлены.');
+  } finally {
+    ui.rouletteView.setRefreshing(false);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1588,7 +1897,14 @@ function initUi() {
     wheel,
     onSpin: () => void handleSpin(),
     onRefresh: () => void handleRefreshAchievements(),
+    onLoadMore: () => loadMorePool(),
+    onWheelStyleChange: (style) => {
+      state.settings.wheelStyle = style;
+      persistSettings();
+    },
+    onNotice: (message) => toast.warning(message),
   });
+  rouletteView.setWheelStyle(state.settings.wheelStyle);
 
   const apiKeyCard = createApiKeyCard({
     onSubmit: (payload) => void handleKeySubmit(payload),
@@ -1603,7 +1919,10 @@ function initUi() {
 
   const resultDialog = createResultDialog({
     onAction: handleResultAction,
-    onClosed: flushPendingAchievements,
+    onClosed: () => {
+      flushPendingAchievements();
+      ui?.rouletteView?.dismissGacha?.();
+    },
   });
 
   const settingsDialog = createSettingsDialog({
@@ -1638,6 +1957,31 @@ function initUi() {
   });
   libraryView.setSort(state.settings.sort);
 
+  const gamesView = createGamesView({
+    onSourceChange: (source) => {
+      if (!['all', 'selected'].includes(source) && !source.startsWith('collection:')) return;
+      state.gamesWheelSource = source;
+      state.settings.gamesSource = source;
+      persistSettings();
+      syncGamesWheel();
+    },
+    onFilterChange: (filter) => {
+      if (!['all', 'new', 'playing'].includes(filter)) return;
+      state.gamesWheelFilter = filter;
+      state.settings.gamesFilter = filter;
+      persistSettings();
+      syncGamesWheel();
+    },
+    onSpin: () => void handleGamesSpin(),
+    onOpenGame: (game) => handleOpenGame(game),
+    onNotice: (message) => toast.warning(message),
+    onStyleChange: (style) => {
+      state.settings.gamesStyle = style;
+      persistSettings();
+    },
+  });
+  gamesView.setWheelStyle(state.settings.gamesStyle);
+
   const collectionsDialog = createCollectionsDialog({
     onUse: handleUseCollection,
     onDelete: (id) => void handleDeleteCollection(id),
@@ -1661,6 +2005,7 @@ function initUi() {
     loginView,
     libraryView,
     rouletteView,
+    gamesView,
     apiKeyCard,
     challengeView,
     resultDialog,
@@ -1692,7 +2037,7 @@ function initUi() {
   $('#poolCollectionSelect').addEventListener('change', (event) => {
     const id = event.target.value;
     if (id) setPoolSource('collection:' + id);
-    else setPoolSource('current');
+    else setPoolSource('all');
   });
 
   $('#btnCollections').addEventListener('click', openCollectionsDialog);
@@ -1703,6 +2048,7 @@ function initUi() {
   ui.rouletteView.showEmpty();
   libraryView.setCollections(userCollections());
   syncPoolUi();
+  syncGamesWheel();
 }
 
 function boot() {

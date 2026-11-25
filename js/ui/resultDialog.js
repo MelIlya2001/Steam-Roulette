@@ -1,6 +1,21 @@
-import { $, el, safeImageUrl } from '../core/dom.js';
+import { $, el, gameBadge, safeImageUrl } from '../core/dom.js';
 import { formatCount } from '../core/format.js';
-import { achievementDescription, achievementName } from '../domain/achievements.js';
+import {
+  achievementDescription,
+  achievementName,
+  achievementSearchUrl,
+} from '../domain/achievements.js';
+
+function achievementLink(achievement, className = '') {
+  return el('a', {
+    class: className,
+    href: achievementSearchUrl(achievement),
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    title: 'Найти достижение в Google',
+    text: achievementName(achievement),
+  });
+}
 
 function optionValue(input) {
   return Boolean(input?.checked);
@@ -25,6 +40,9 @@ function resultItem(achievement) {
   } else {
     iconBox.textContent = '🏆';
   }
+  if (achievement.appid) {
+    iconBox.append(gameBadge(achievement.gameIcon, achievement.gameName, 'result-ach__game-badge'));
+  }
 
   const tags = [];
   if (achievement.hidden) tags.push(el('span', { class: 'tag tag--hidden', text: 'скрытое' }));
@@ -37,15 +55,20 @@ function resultItem(achievement) {
     iconBox,
     el('div', { class: 'result-ach__body' }, [
       el('div', { class: 'result-ach__title' }, [
-        el('span', { text: achievementName(achievement) }),
+        achievementLink(achievement, 'result-ach__link'),
         ...tags,
       ]),
       el('p', { class: 'result-ach__desc', text: achievementDescription(achievement) }),
       el('p', {
         class: 'result-ach__stat',
-        text: Number.isFinite(achievement.percent)
-          ? `Закрыли ${achievement.percent.toFixed(1).replace('.', ',')}% игроков`
-          : 'Глобальный процент недоступен',
+        text: [
+          achievement.gameName,
+          Number.isFinite(achievement.percent)
+            ? `закрыли ${achievement.percent.toFixed(1).replace('.', ',')}% игроков`
+            : 'процент недоступен',
+        ]
+          .filter(Boolean)
+          .join(' · '),
       }),
     ]),
   ]);
@@ -73,7 +96,6 @@ export function createResultDialog({ onAction, onClosed }) {
     noSave: $('#optNoSave'),
   };
 
-  let pending = null;
   let lastResult = null;
 
   function collectOptions() {
@@ -97,8 +119,10 @@ export function createResultDialog({ onAction, onClosed }) {
   }
 
   function closeDialog(action = '') {
-    pending = action ? { action, options: collectOptions(), result: lastResult } : null;
+    const payload = action ? { action, options: collectOptions(), result: lastResult } : null;
     dialog.close();
+    if (payload) onAction?.(payload.action, payload.options, payload.result);
+    onClosed?.();
   }
 
   timerToggle.addEventListener('change', () => {
@@ -116,12 +140,7 @@ export function createResultDialog({ onAction, onClosed }) {
     closeDialog('');
   });
 
-  dialog.addEventListener('close', () => {
-    const action = pending;
-    pending = null;
-    if (action) onAction?.(action.action, action.options, action.result);
-    onClosed?.();
-  });
+
 
   return {
     open(result) {
@@ -129,12 +148,29 @@ export function createResultDialog({ onAction, onClosed }) {
       lastResult = result;
       resetForm();
 
+      const games = [];
+      const seen = new Set();
+      for (const winner of result.winners) {
+        if (!winner?.appid || seen.has(winner.appid)) continue;
+        seen.add(winner.appid);
+        games.push(winner.gameName || 'Игра');
+      }
+
       eyebrow.textContent = result.mode === 'single' ? 'Выпало достижение' : 'Выпала пачка';
-      title.textContent =
-        result.winners.length === 1
-          ? achievementName(result.winners[0])
-          : formatCount(result.winners.length, 'достижение', 'достижения', 'достижений');
-      sub.textContent = `${result.gameName} · прими вызов и закрой его в Steam.`;
+      if (result.winners.length === 1) {
+        title.replaceChildren(achievementLink(result.winners[0], 'result-title-link'));
+      } else {
+        title.textContent = formatCount(
+          result.winners.length,
+          'достижение',
+          'достижения',
+          'достижений',
+        );
+      }
+      sub.textContent =
+        games.length > 1
+          ? `${formatCount(games.length, 'игра', 'игры', 'игр')}: ${games.slice(0, 3).join(', ')}${games.length > 3 ? '…' : ''} · прими вызов и закрой его в Steam.`
+          : `${games[0] || result.gameName || 'Игра'} · прими вызов и закрой его в Steam.`;
 
       const fragment = document.createDocumentFragment();
       for (const achievement of result.winners) fragment.append(resultItem(achievement));
@@ -156,7 +192,9 @@ export function createResultDialog({ onAction, onClosed }) {
       dialog.showModal();
     },
     close() {
-      if (dialog.open) dialog.close();
+      if (!dialog.open) return;
+      dialog.close();
+      onClosed?.();
     },
     get isOpen() {
       return dialog.open;

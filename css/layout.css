@@ -1,10 +1,10 @@
-.site-header {
+﻿.site-header {
   position: sticky;
   top: 0;
   z-index: 60;
   border-bottom: 1px solid var(--border);
-  background: rgba(7, 10, 21, 0.72);
-  backdrop-filter: blur(18px) saturate(1.2);
+  background: rgba(14, 7, 32, 0.76);
+  backdrop-filter: blur(18px) saturate(1.25);
 }
 
 .header__inner {
@@ -19,6 +19,7 @@
   align-items: center;
   gap: 11px;
   color: var(--text);
+  font-family: var(--font-round);
   font-size: 19px;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -41,11 +42,13 @@
   height: 38px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 50%;
   font-size: 19px;
   background:
-    conic-gradient(from 210deg, var(--cyan), var(--magenta), var(--gold), var(--cyan));
-  box-shadow: 0 0 24px rgba(56, 230, 255, 0.28);
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.55), transparent 28%),
+    linear-gradient(135deg, #ffe45c, #ff6aaf 62%, #b84bff);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.35);
 }
 
 .main-nav {
@@ -78,8 +81,8 @@
 
 .nav-link[aria-current="page"] {
   color: var(--text);
-  background: rgba(56, 230, 255, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(56, 230, 255, 0.28);
+  background: rgba(var(--accent-rgb), 0.12);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.28);
 }
 
 .header__actions {
@@ -104,7 +107,7 @@
   height: 34px;
   border-radius: 50%;
   object-fit: cover;
-  background: linear-gradient(135deg, var(--bg-3), #0a0f20);
+  background: linear-gradient(135deg, var(--bg-3), #120a28);
   border: 1px solid var(--border-strong);
   display: grid;
   place-items: center;
@@ -205,6 +208,11 @@ main {
   align-items: start;
 }
 
+.roulette-layout--stage {
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 16px;
+}
+
 .stats-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -291,6 +299,15 @@ main {
 @media (max-width: 1080px) {
   .roulette-layout {
     grid-template-columns: 1fr;
+  }
+
+  .roulette-layout--stage > .stage,
+  .roulette-layout--stage > .games-main {
+    order: 1;
+  }
+
+  .roulette-layout--stage > .roulette-side {
+    order: 2;
   }
 
   .library {

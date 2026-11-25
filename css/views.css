@@ -1,4 +1,4 @@
-/* ---------- site achievements ---------- */
+﻿/* ---------- site achievements ---------- */
 .achievements-summary {
   margin-bottom: 18px;
   padding: 18px 20px;
@@ -52,7 +52,7 @@
 }
 
 .site-ach.is-earned::after {
-  content: "✓";
+  content: "вњ“";
   position: absolute;
   right: 11px;
   top: 9px;
@@ -69,7 +69,7 @@
   place-items: center;
   border-radius: 12px;
   font-size: 22px;
-  background: linear-gradient(135deg, #222c56, #0b1022);
+  background: linear-gradient(135deg, #342064, #160c30);
   border: 1px solid var(--border);
   filter: grayscale(0.8) brightness(0.7);
 }
@@ -156,7 +156,7 @@
   width: 70px;
   height: 70px;
   border-radius: 50%;
-  background: rgba(56, 230, 255, 0.05);
+  background: rgba(var(--accent-rgb), 0.05);
   filter: blur(8px);
 }
 
@@ -174,7 +174,7 @@
   font-weight: 850;
   letter-spacing: -0.04em;
   line-height: 1;
-  background: linear-gradient(120deg, #e8f6ff, #78dcff 55%, #ff9dcd);
+  background: linear-gradient(120deg, #fff2c6, #ff9ccf 55%, #ff9dcd);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -299,10 +299,8 @@
 }
 
 .history-item--active {
-  border-color: rgba(255, 207, 92, 0.28);
-  background:
-    radial-gradient(400px 160px at 0% 0%, rgba(255, 207, 92, 0.06), transparent 70%),
-    var(--grad-panel), rgba(14, 19, 40, 0.55);
+  border-color: rgba(255, 207, 92, 0.26);
+  background: rgba(20, 21, 33, 0.82);
 }
 
 .history-item__icon {
@@ -313,7 +311,7 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: linear-gradient(135deg, #232e5b, #0b1022);
+  background: linear-gradient(135deg, #342064, #160c30);
   font-size: 21px;
   color: var(--gold);
 }

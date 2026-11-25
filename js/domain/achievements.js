@@ -22,13 +22,54 @@ export function filterAchievements(list, filters) {
   });
 }
 
+export function buildAchievementPool(gamesData) {
+  const pool = [];
+  for (const entry of gamesData || []) {
+    const game = entry?.game;
+    const data = entry?.data;
+    if (!game || !data) continue;
+    const gameIcon = game.icon || game.header || '';
+    for (const achievement of data.achievements || []) {
+      pool.push({
+        ...achievement,
+        appid: game.appid,
+        gameName: game.name,
+        gameIcon,
+        gameHeader: game.header || '',
+      });
+    }
+  }
+  return pool;
+}
+
+export function poolGames(pool) {
+  const games = new Map();
+  for (const achievement of pool || []) {
+    if (!achievement?.appid || games.has(achievement.appid)) continue;
+    games.set(achievement.appid, {
+      appid: achievement.appid,
+      name: achievement.gameName || 'Игра',
+      icon: achievement.gameIcon || '',
+    });
+  }
+  return [...games.values()];
+}
+
 export function poolSummary(all, filtered) {
   return {
     total: all.length,
     pool: filtered.length,
     unlocked: all.filter((item) => item.unlocked).length,
     rare: all.filter(isRare).length,
+    games: poolGames(all).length,
   };
+}
+
+export function achievementSearchUrl(achievement) {
+  const query = [achievement?.gameName, achievementName(achievement), 'Steam достижение']
+    .filter(Boolean)
+    .join(' ');
+  return 'https://www.google.com/search?q=' + encodeURIComponent(query);
 }
 
 export function achievementName(achievement) {

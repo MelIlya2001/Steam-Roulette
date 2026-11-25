@@ -15,19 +15,57 @@ export function normalizeOptions(raw = {}) {
   };
 }
 
-export function createChallenge({ appid, gameName, mode, winners, options }) {
+export function challengeKey(achievement) {
+  return `${Number(achievement?.appid) || 0}:${achievement?.apiName || achievement?.name || ''}`;
+}
+
+export function challengeGames(challenge) {
+  const games = new Map();
+  for (const achievement of challenge?.achievements || []) {
+    const appid = Number(achievement?.appid) || 0;
+    if (!appid || games.has(appid)) continue;
+    games.set(appid, {
+      appid,
+      name: achievement.gameName || 'Игра',
+      icon: achievement.gameIcon || '',
+    });
+  }
+  if (games.size === 0 && challenge?.appid) {
+    games.set(Number(challenge.appid), {
+      appid: Number(challenge.appid),
+      name: challenge.gameName || 'Игра',
+      icon: '',
+    });
+  }
+  return [...games.values()];
+}
+
+function challengeLabel(games) {
+  if (games.length === 0) return 'Игра';
+  if (games.length === 1) return games[0].name;
+  if (games.length <= 3) return games.map((game) => game.name).join(', ');
+  return `${games.length} игры`;
+}
+
+export function createChallenge({ mode, winners, options }) {
   const normalizedOptions = normalizeOptions(options);
   const now = Date.now();
+  const achievements = winners.slice(0, LIMITS.maxPackSize).map((item) => ({
+    apiName: item.apiName || item.name,
+    name: item.name || item.apiName,
+    icon: item.icon || item.iconLocked || '',
+    appid: Number(item.appid) || 0,
+    gameName: String(item.gameName || '').slice(0, 200),
+    gameIcon: item.gameIcon || '',
+  }));
+  const games = challengeGames({ achievements });
   return {
     id: makeId(),
-    appid: Number(appid),
-    gameName: String(gameName || 'Игра').slice(0, 200),
+    appid: games.length === 1 ? games[0].appid : 0,
+    gameName: challengeLabel(games),
+    games: games.map((game) => ({ appid: game.appid, name: game.name })),
     mode: MODES.has(mode) ? mode : 'single',
-    achievements: winners.slice(0, LIMITS.maxPackSize).map((item) => ({
-      apiName: item.apiName || item.name,
-      name: item.name || item.apiName,
-      icon: item.icon || item.iconLocked || '',
-    })),
+    achievements,
     options: normalizedOptions,
     status: 'active',
     createdAt: now,
@@ -56,9 +94,22 @@ export function abandonChallenge(challenge) {
   return { ...challenge, status: 'abandoned', completedAt: Date.now() };
 }
 
-export function evaluateChallengeProgress(challenge, progressMap) {
+function normalizeProgressMap(challenge, progress) {
+  if (!progress || typeof progress !== 'object') return {};
+  const keys = Object.keys(progress);
+  const looksGrouped = keys.some((key) => /^\d+$/.test(key));
+  if (looksGrouped) return progress;
+  if (challenge?.appid) return { [challenge.appid]: progress };
+  return {};
+}
+
+export function evaluateChallengeProgress(challenge, progress) {
+  const progressByGame = normalizeProgressMap(challenge, progress);
   const total = challenge.achievements.length;
-  const unlocked = challenge.achievements.filter((item) => progressMap[item.apiName] === true);
+  const unlocked = challenge.achievements.filter((item) => {
+    const appid = Number(item.appid) || Number(challenge.appid) || 0;
+    return progressByGame[appid]?.[item.apiName] === true;
+  });
   const achieved = unlocked.length;
   const complete =
     challenge.mode === 'pack-one'
@@ -67,6 +118,7 @@ export function evaluateChallengeProgress(challenge, progressMap) {
   return {
     total,
     achieved,
+    unlockedKeys: new Set(unlocked.map(challengeKey)),
     unlockedNames: new Set(unlocked.map((item) => item.apiName)),
     complete,
   };

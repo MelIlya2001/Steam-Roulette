@@ -1,4 +1,4 @@
-import { el, image, safeImageUrl } from '../core/dom.js';
+import { el, gameBadge, image, safeImageUrl } from '../core/dom.js';
 import { formatPercent } from '../core/format.js';
 import { achievementName } from '../domain/achievements.js';
 
@@ -16,8 +16,12 @@ function cell(achievement) {
   } else {
     iconBox.textContent = '🏆';
   }
+  if (achievement?.appid) {
+    iconBox.append(gameBadge(achievement.gameIcon, achievement.gameName, 'roulette-cell__game-badge'));
+  }
 
   const meta = [];
+  if (achievement?.gameName) meta.push(achievement.gameName);
   if (Number.isFinite(achievement?.percent)) meta.push(formatPercent(achievement.percent));
   if (achievement?.hidden) meta.push('скрытое');
   if (unlocked) meta.push('закрыто');
@@ -26,7 +30,7 @@ function cell(achievement) {
     'div',
     {
       class: 'roulette-cell ' + (unlocked ? 'is-unlocked' : 'is-locked'),
-      title: achievementName(achievement),
+      title: [achievement?.gameName, achievementName(achievement)].filter(Boolean).join(' · '),
     },
     [
       iconBox,
