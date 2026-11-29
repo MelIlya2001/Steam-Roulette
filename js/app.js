@@ -5,6 +5,8 @@ import {
   STEAM,
 } from './config.js';
 import { $, $$, el } from './core/dom.js';
+import { formatCount } from './core/format.js';
+import { countForms, getLocale, t } from './core/i18n.js';
 import {
   cacheClear,
   deleteCacheDatabase,
@@ -64,19 +66,39 @@ import { createCollectionsDialog } from './ui/collectionsDialog.js';
 import { createGamesView } from './ui/gamesView.js';
 
 const AUTH_ERRORS = {
-  state: 'Не удалось проверить вход: защитное состояние не совпало. Попробуйте войти снова.',
-  expired: 'Ссылка входа устарела. Начните вход заново.',
-  endpoint: 'Steam вернул неожиданный адрес подтверждения. Вход отменён.',
-  'claimed-id': 'Steam не вернул корректный SteamID64. Попробуйте ещё раз.',
-  mode: 'Steam вернул неизвестный ответ. Попробуйте войти снова.',
+  get state() {
+    return t('auth.error.state');
+  },
+  get expired() {
+    return t('auth.error.expired');
+  },
+  get endpoint() {
+    return t('auth.error.endpoint');
+  },
+  get 'claimed-id'() {
+    return t('auth.error.claimed-id');
+  },
+  get mode() {
+    return t('auth.error.mode');
+  },
 };
 
 const TITLES = {
-  roulette: 'Рулетка достижений',
-  games: 'Рулетка игр',
-  achievements: 'Достижения сайта',
-  stats: 'Статистика',
-  history: 'История',
+  get roulette() {
+    return t('title.roulette');
+  },
+  get games() {
+    return t('title.games');
+  },
+  get achievements() {
+    return t('title.achievements');
+  },
+  get stats() {
+    return t('title.stats');
+  },
+  get history() {
+    return t('title.history');
+  },
 };
 
 const initialData = loadUserData();
@@ -137,7 +159,7 @@ function persist() {
   const ok = saveUserData(state.userData);
   if (!ok && !state.storageWarningShown) {
     state.storageWarningShown = true;
-    ui?.toast.warning('Браузер не смог сохранить данные: возможно, закончилось место в localStorage.');
+    ui?.toast.warning(t('toast.storageFail'));
   }
   return ok;
 }
@@ -236,7 +258,7 @@ function syncPoolUi() {
 
   const collectionSelect = $('#poolCollectionSelect');
   if (collectionSelect) {
-    const options = [el('option', { value: '', text: 'Коллекция…' })];
+    const options = [el('option', { value: '', text: t('gamesView.collection') })];
     for (const collection of collections) {
       options.push(
         el('option', {
@@ -257,31 +279,38 @@ function syncPoolUi() {
   const summary = $('#poolBarSummary');
   const hint = $('#poolHint');
   const loadInfo = poolGamesForLoading();
-  let summaryText = 'Выберите, какие игры участвуют в прокрутке.';
-  let hintText = 'Достижения выбранных игр собираются в один общий пул.';
+  let summaryText = t('pool.subtitle');
+  let hintText = t('pool.hint');
 
   if (state.poolSource === 'all') {
-    summaryText = `Пул: вся библиотека (${state.games.length}).`;
+    summaryText = t('toast.poolAll', { n: state.games.length });
     hintText = loadInfo.truncated
-      ? `Достижения всех игр сразу в одном пуле. Сейчас загружаем ${loadInfo.games.length} из ${loadInfo.totalGames} игр.`
-      : 'Достижения всех игр сразу в одном общем пуле.';
+      ? t('toast.poolAllLoading', {
+          loaded: loadInfo.games.length,
+          total: loadInfo.totalGames,
+        })
+      : t('toast.poolAllHint');
   } else if (state.poolSource === 'selected') {
-    summaryText = `Пул: выбранные игры (${selectedIds.length}).`;
+    summaryText = t('toast.poolSelected', { n: selectedIds.length });
     hintText = selectedIds.length
-      ? 'Достижения всех отмеченных игр сразу в одном общем пуле.'
-      : 'Отметьте игры в библиотеке, чтобы добавить их достижения в пул.';
+      ? t('toast.poolSelectedHint')
+      : t('toast.poolSelectedEmpty');
   } else if (poolCollectionId()) {
     const collection = findCollection(poolCollectionId());
     if (collection) {
       const available = gamePool().length;
-      summaryText = `Пул: коллекция «${collection.name}» (${available} из ${collection.appids.length}).`;
+      summaryText = t('toast.poolCollectionWithCount', {
+        name: collection.name,
+        available,
+        total: collection.appids.length,
+      });
       hintText = available
-        ? 'Достижения всех игр коллекции сразу в одном общем пуле.'
-        : 'В загруженной библиотеке нет игр из этой коллекции.';
+        ? t('toast.poolCollectionHint')
+        : t('toast.poolCollectionEmpty');
     }
   } else if (state.selectedGame) {
-    summaryText = `Пул: «${state.selectedGame.name}».`;
-    hintText = 'Рулетка использует достижения только этой игры.';
+    summaryText = t('toast.poolCurrent', { name: state.selectedGame.name });
+    hintText = t('toast.poolCurrentHint');
   }
 
   if (summary) summary.textContent = summaryText;
@@ -324,7 +353,7 @@ function handleTogglePool(appid, checked) {
   if (!id) return;
   if (checked) {
     if (state.poolSelected.size >= LIMITS.maxGames) {
-      ui.toast.warning('Слишком много отмеченных игр.');
+      ui.toast.warning(t('toast.tooManySelected'));
       syncPoolUi();
       return;
     }
@@ -351,7 +380,7 @@ function handleTogglePool(appid, checked) {
 function handlePoolSelectVisible() {
   const visible = ui.libraryView.getVisibleGames();
   if (!visible.length) {
-    ui.toast.warning('В библиотеке нет игр для выбора.');
+    ui.toast.warning(t('toast.noGamesToSelect'));
     return;
   }
   let added = 0;
@@ -367,9 +396,9 @@ function handlePoolSelectVisible() {
     savePoolState();
     syncPoolUi();
     schedulePoolRefresh();
-    ui.toast.success(`Добавлено в пул: ${added}.`);
+    ui.toast.success(t('toast.addedToPool', { n: added }));
   } else {
-    ui.toast.info('Все видимые игры уже отмечены.');
+    ui.toast.info(t('toast.allVisibleSelected'));
   }
 }
 
@@ -383,12 +412,12 @@ function handlePoolClear() {
   savePoolState();
   syncPoolUi();
   schedulePoolRefresh();
-  ui.toast.info('Отметки игр сняты.');
+  ui.toast.info(t('toast.selectionCleared'));
 }
 
 function openCollectionsDialog() {
   if (!state.games.length) {
-    ui.toast.warning('Сначала загрузите библиотеку Steam.');
+    ui.toast.warning(t('toast.libraryFirst'));
     return;
   }
   ui.collectionsDialog.open({
@@ -400,19 +429,20 @@ function openCollectionsDialog() {
 
 function handleCreateCollection(name) {
   const cleanName = String(name || '').trim().slice(0, LIMITS.collectionNameLength);
-  if (!cleanName) return 'Введите название коллекции.';
+  if (!cleanName) return t('toast.collectionNameRequired');
   if (userCollections().length >= LIMITS.maxCollections) {
-    return `Можно создать не больше ${LIMITS.maxCollections} коллекций.`;
+    return t('toast.collectionLimit', { n: LIMITS.maxCollections });
   }
   if (
     userCollections().some(
-      (item) => item.name.toLocaleLowerCase('ru') === cleanName.toLocaleLowerCase('ru'),
+      (item) =>
+        item.name.toLocaleLowerCase(getLocale()) === cleanName.toLocaleLowerCase(getLocale()),
     )
   ) {
-    return 'Коллекция с таким названием уже есть.';
+    return t('toast.collectionExists');
   }
   const appids = selectedPoolIds();
-  if (!appids.length) return 'Сначала отметьте игры в библиотеке.';
+  if (!appids.length) return t('toast.selectGamesFirst');
 
   state.userData.collections = [
     ...userCollections(),
@@ -420,7 +450,7 @@ function handleCreateCollection(name) {
   ];
   persist();
   syncCollections();
-  ui.toast.success(`Коллекция «${cleanName}» создана.`);
+  ui.toast.success(t('toast.collectionCreated', { name: cleanName }));
   return '';
 }
 
@@ -429,26 +459,26 @@ function handleUseCollection(id) {
   if (!collection) return;
   const available = state.games.filter((game) => collection.appids.includes(game.appid)).length;
   if (!collection.appids.length) {
-    ui.toast.warning('В этой коллекции нет игр.');
+    ui.toast.warning(t('toast.collectionEmpty'));
     return;
   }
   if (!available) {
-    ui.toast.warning('В загруженной библиотеке нет игр из этой коллекции.');
+    ui.toast.warning(t('toast.collectionNotInLibrary'));
     return;
   }
   setPoolSource('collection:' + collection.id, { preview: false });
   ui.collectionsDialog.close();
   void ensurePool();
-  ui.toast.info(`Пул: коллекция «${collection.name}».`);
+  ui.toast.info(t('toast.poolCollection', { name: collection.name }));
 }
 
 async function handleDeleteCollection(id) {
   const collection = findCollection(id);
   if (!collection) return;
   const ok = await ui.confirmDialog.ask({
-    title: 'Удалить коллекцию?',
-    message: `Коллекция «${collection.name}» будет удалена. Игры и отметки в библиотеке останутся.`,
-    confirmText: 'Удалить',
+    title: t('toast.deleteCollectionTitle'),
+    message: t('toast.deleteCollectionMessage', { name: collection.name }),
+    confirmText: t('common.delete'),
     danger: true,
   });
   if (!ok) return;
@@ -462,7 +492,7 @@ async function handleDeleteCollection(id) {
   persist();
   syncCollections();
   if (state.poolSource !== 'current') void ensurePool();
-  ui.toast.info('Коллекция удалена.');
+  ui.toast.info(t('toast.collectionDeleted'));
 }
 
 function poolGamesForLoading() {
@@ -509,10 +539,10 @@ async function loadPoolData({ force = false } = {}) {
     state.poolLoading = false;
     ui.rouletteView.setPool([], { loading: false, total: 0, totalGames: 0 });
     ui.rouletteView.showPoolEmpty(
-      state.poolSource === 'selected' ? 'Нет выбранных игр' : 'В пуле нет игр',
+      state.poolSource === 'selected' ? t('pool.emptySelectedTitle') : t('pool.emptyTitle'),
       state.poolSource === 'selected'
-        ? 'Отметьте игры в библиотеке — их достижения появятся здесь сразу.'
-        : 'Выберите другой источник игр или обновите библиотеку.',
+        ? t('pool.emptySelectedText')
+        : t('pool.emptyText'),
     );
     return false;
   }
@@ -587,14 +617,14 @@ async function loadPoolData({ force = false } = {}) {
     const message = describeSteamError(lastError);
     if (lastError.code === 'key-or-privacy') {
       showKeyCard();
-      ui.apiKeyCard.setStatus('Steam отклонил запрос достижений. Проверьте ключ и приватность.', 'error');
+      ui.apiKeyCard.setStatus(t('pool.keyRejected'), 'error');
     }
     ui.rouletteView.showError(message, () => void loadPoolData({ force: true }));
     ui.toast.error(message);
     return false;
   }
   if (errors > 0) {
-    ui.toast.warning(`Не удалось загрузить достижения ${errors} игр(ы). Остальные в пуле.`);
+    ui.toast.warning(t('pool.loadErrors', { n: errors }));
   }
   return results.length > 0;
 }
@@ -608,8 +638,8 @@ async function ensurePool({ force = false } = {}) {
   if (state.poolSource === 'current') {
     if (!state.selectedGame) {
       ui.rouletteView.showPoolEmpty(
-        'Выберите игру',
-        'Нажмите на игру в библиотеке — её достижения появятся в пуле.',
+        t('pool.chooseGameTitle'),
+        t('pool.chooseGameText'),
       );
       return;
     }
@@ -694,7 +724,7 @@ async function handleGamesSpin() {
   if (state.gamesWheelSpinning || !state.session) return;
   const pool = gamesWheelPool();
   if (!pool.length) {
-    ui.toast.warning('В пуле нет игр. Измените источник или фильтр.');
+    ui.toast.warning(t('games.noPool'));
     return;
   }
   const winner = pickRandom(pool);
@@ -726,9 +756,11 @@ function titleForRoute(route) {
 function announceSiteAchievements(list) {
   if (!list?.length) return;
   if (list.length === 1) {
-    ui.toast.success(`Новое достижение сайта: ${list[0].emoji} ${list[0].title}`, { duration: 5200 });
+    ui.toast.success(t('achievements.newOne', { emoji: list[0].emoji, title: list[0].title }), {
+      duration: 5200,
+    });
   } else {
-    ui.toast.success(`Получено новых достижений сайта: ${list.length}. Загляни в раздел «Ачивки».`, {
+    ui.toast.success(t('achievements.newMany', { n: list.length }), {
       duration: 5600,
     });
   }
@@ -969,7 +1001,7 @@ function showLogin() {
   if (location.hash && location.hash !== '#/roulette') {
     history.replaceState(null, '', '#/roulette');
   }
-  document.title = `Вход — ${APP.name}`;
+  document.title = `${t('title.login')} — ${APP.name}`;
 }
 
 function beginRealSession(session, { forceProfile = false } = {}) {
@@ -977,7 +1009,7 @@ function beginRealSession(session, { forceProfile = false } = {}) {
   if (previous?.steamid && previous.steamid !== session.steamid && getApiKey()) {
     clearApiKey();
     cacheClear('').catch(() => {});
-    ui.toast.info('SteamID изменился — старый API-ключ удалён.');
+    ui.toast.info(t('auth.steamIdChanged'));
   }
 
   state.isDemo = false;
@@ -1005,9 +1037,9 @@ function beginRealSession(session, { forceProfile = false } = {}) {
   } else {
     state.api = null;
     showKeyCard();
-    ui.libraryView.setMessage('Подключите Steam Web API ключ, чтобы загрузить библиотеку.');
+    ui.libraryView.setMessage(t('library.connectKey'));
     ui.rouletteView.showEmpty();
-    ui.toast.info('Осталось подключить бесплатный Steam Web API ключ.');
+    ui.toast.info(t('library.keyRemaining'));
   }
 
   renderActiveChallenge();
@@ -1039,7 +1071,7 @@ function startDemo() {
   updateHeader();
   renderActiveChallenge();
   void loadLibrary();
-  ui.toast.info('Демо-режим: изменения не сохраняются после выхода.', { duration: 5000 });
+  ui.toast.info(t('demo.started'), { duration: 5000 });
 }
 
 /* ------------------------------------------------------------------ */
@@ -1069,10 +1101,7 @@ async function loadProfile({ force = false } = {}) {
     if (state.session !== session) return null;
     if (error?.code === 'key-or-privacy') {
       showKeyCard();
-      ui.apiKeyCard.setStatus(
-        'Steam отклонил ключ при проверке профиля. Вставьте действующий ключ или проверьте приватность.',
-        'error',
-      );
+      ui.apiKeyCard.setStatus(t('key.rejectedProfile'), 'error');
     }
     return null;
   }
@@ -1081,14 +1110,14 @@ async function loadProfile({ force = false } = {}) {
 async function loadLibrary({ force = false } = {}) {
   if (!state.session || state.libraryBusy) return false;
   if (!state.api) {
-    ui.libraryView.setMessage('Подключите Steam Web API ключ, чтобы загрузить библиотеку.');
+    ui.libraryView.setMessage(t('library.connectKey'));
     return false;
   }
 
   const token = ++state.libraryToken;
   const session = state.session;
   state.libraryBusy = true;
-  ui.libraryView.setLoading(force ? 'Обновляем библиотеку…' : 'Загружаем библиотеку…');
+  ui.libraryView.setLoading(force ? t('library.refreshing') : t('library.loading'));
   try {
     const result = await state.api.getOwnedGames(session.steamid || '', { force });
     if (token !== state.libraryToken || state.session !== session) return false;
@@ -1129,7 +1158,7 @@ async function loadLibrary({ force = false } = {}) {
     if (state.route === 'roulette') void ensurePool();
 
     if (state.games.length === 0) {
-      ui.toast.info('Библиотека пуста. Проверьте «Детали игр» в настройках приватности Steam.');
+      ui.toast.info(t('library.emptyPrivacy'));
     }
     return true;
   } catch (error) {
@@ -1138,7 +1167,7 @@ async function loadLibrary({ force = false } = {}) {
     ui.libraryView.setError(message, () => loadLibrary({ force: true }));
     if (error?.code === 'key-or-privacy') {
       showKeyCard();
-      ui.apiKeyCard.setStatus('Steam отклонил API-ключ. Проверьте ключ и приватность профиля.', 'error');
+      ui.apiKeyCard.setStatus(t('key.rejected'), 'error');
     }
     ui.toast.error(message);
     return false;
@@ -1161,7 +1190,7 @@ function applyGameData(game, data) {
 async function loadGameAchievements(game, { force = false, silent = false } = {}) {
   if (!state.api) {
     showKeyCard();
-    ui.toast.warning('Для загрузки достижений нужен Steam Web API ключ.');
+    ui.toast.warning(t('achievements.needKey'));
     return null;
   }
 
@@ -1175,8 +1204,8 @@ async function loadGameAchievements(game, { force = false, silent = false } = {}
 
   if (!silent) {
     ui.rouletteView.showLoading(
-      `Загружаем достижения «${game.name}»…`,
-      'Steam отдаёт список достижений и ваш прогресс.',
+      t('achievements.loadingTitle', { game: game.name }),
+      t('achievements.loadingText'),
     );
   } else {
     ui.rouletteView.setRefreshing(true);
@@ -1187,7 +1216,7 @@ async function loadGameAchievements(game, { force = false, silent = false } = {}
     if (token !== state.achievementsToken) return null;
     applyGameData(game, data);
     if (data.achievements.length === 0) {
-      ui.toast.warning('В этой игре нет доступных достижений Steam.');
+      ui.toast.warning(t('achievements.none'));
     }
     if (window.matchMedia?.('(max-width: 1080px)').matches && !silent) {
       $('#stage')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1200,7 +1229,7 @@ async function loadGameAchievements(game, { force = false, silent = false } = {}
     ui.rouletteView.showError(message, () => loadGameAchievements(game, { force: true }));
     if (error?.code === 'key-or-privacy') {
       showKeyCard();
-      ui.apiKeyCard.setStatus('Steam отклонил запрос достижений. Проверьте ключ и приватность.', 'error');
+      ui.apiKeyCard.setStatus(t('pool.keyRejected'), 'error');
     }
     if (error?.code === 'no-stats') ui.toast.warning(message);
     else ui.toast.error(message);
@@ -1216,7 +1245,7 @@ async function loadGameAchievements(game, { force = false, silent = false } = {}
 function selectGame(game) {
   if (!game) return;
   if (state.spinning || ui.wheel.animating) {
-    ui.toast.warning('Дождитесь остановки рулетки.');
+    ui.toast.warning(t('spin.wait'));
     return;
   }
   if (state.poolSource !== 'current') {
@@ -1244,21 +1273,21 @@ async function resolveSpinContext() {
 
   if (state.poolSource === 'current') {
     if (!state.selectedGame || !state.achievements) {
-      return { error: 'Выберите игру в библиотеке.' };
+      return { error: t('spin.chooseGame') };
     }
     const pool = ui.rouletteView.getPool();
     if (!pool.length) {
-      return { error: 'В пуле нет достижений. Измените фильтры.' };
+      return { error: t('spin.noAchievementsFilters') };
     }
     return { pool };
   }
 
   if (!state.games.length) {
-    return { error: 'Библиотека ещё не загружена. Подключите API-ключ и обновите библиотеку.' };
+    return { error: t('spin.libraryNotLoaded') };
   }
 
   if (ui.rouletteView.isLoading()) {
-    return { error: 'Достижения ещё загружаются. Подождите немного и нажмите «Крутить».' };
+    return { error: t('spin.stillLoading') };
   }
 
   let pool = ui.rouletteView.getPool();
@@ -1271,8 +1300,8 @@ async function resolveSpinContext() {
     return {
       error:
         state.poolSource === 'selected'
-          ? 'В пуле нет достижений выбранных игр. Отметьте другие игры или измените фильтры.'
-          : 'В пуле нет достижений. Измените фильтры или выберите другой источник.',
+          ? t('spin.noSelected')
+          : t('spin.noPool'),
     };
   }
   return { pool };
@@ -1282,11 +1311,11 @@ async function handleSpin() {
   if (state.spinning) return;
   if (!state.api) {
     showKeyCard();
-    ui.toast.warning('Сначала подключите Steam Web API ключ.');
+    ui.toast.warning(t('spin.connectKeyFirst'));
     return;
   }
   if (state.activeChallenge) {
-    ui.toast.warning('Сначала завершите или снимите активный вызов.');
+    ui.toast.warning(t('spin.activeChallenge'));
     $('#activeChallenge')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
@@ -1308,7 +1337,7 @@ async function handleSpin() {
     const packSize = ui.rouletteView.getPackSize();
     const winners = pickWinners(pool, mode, packSize);
     if (winners.length === 0) {
-      ui.toast.warning('Не удалось выбрать достижение. Попробуйте ещё раз.');
+      ui.toast.warning(t('spin.pickFailed'));
       return;
     }
 
@@ -1324,14 +1353,17 @@ async function handleSpin() {
     }
     resultOpened = true;
     ui.resultDialog.open({
-      gameName: games.length === 1 ? games[0].name : `${games.length} игры`,
+      gameName:
+        games.length === 1
+          ? games[0].name
+          : formatCount(games.length, ...countForms('count.game')),
       games,
       mode,
       winners,
       demo: isDemo(),
     });
   } catch {
-    ui.toast.error('Не удалось прокрутить рулетку. Попробуйте ещё раз.');
+    ui.toast.error(t('spin.failed'));
   } finally {
     state.spinning = false;
     ui.rouletteView.setSpinning(false);
@@ -1362,7 +1394,7 @@ function handleResultAction(action, options, result) {
     evaluateAchievements({ announce: false });
     renderActiveChallenge();
     persist();
-    ui.toast.success('Вызов принят. Удачи!');
+    ui.toast.success(t('challenge.accepted'));
     return;
   }
 
@@ -1374,7 +1406,7 @@ function handleResultAction(action, options, result) {
     evaluateAchievements({ announce: false });
     renderActiveChallenge();
     persist();
-    ui.toast.success('Вызов сразу отмечен выполненным. Красиво!');
+    ui.toast.success(t('challenge.completedInstant'));
   }
 }
 
@@ -1386,14 +1418,14 @@ async function handleCheckChallenge(challenge) {
   if (!challenge || challenge.status !== 'active') return;
   if (!state.api) {
     showKeyCard();
-    ui.toast.warning('Для проверки нужен Steam Web API ключ.');
+    ui.toast.warning(t('challenge.needKeyCheck'));
     return;
   }
 
   const session = state.session;
   const games = challengeGames(challenge);
   if (!games.length) {
-    ui.toast.warning('В вызове нет игр для проверки.');
+    ui.toast.warning(t('challenge.noGames'));
     return;
   }
 
@@ -1447,22 +1479,22 @@ async function handleCheckChallenge(challenge) {
       persist();
       renderActiveChallenge();
       refreshPoolAfterProgress();
-      ui.toast.success('Steam подтвердил выполнение вызова!');
+      ui.toast.success(t('challenge.confirmed'));
       return;
     }
 
     renderActiveChallenge();
     refreshPoolAfterProgress();
     const failedNote = failures.length
-      ? ` Не удалось проверить игр: ${failures.length}.`
+      ? t('challenge.progressFailed', { n: failures.length })
       : '';
-    ui.toast.info(`Закрыто ${evaluated.achieved} из ${evaluated.total}.${failedNote}`);
+    ui.toast.info(t('challenge.progress', { done: evaluated.achieved, total: evaluated.total }) + failedNote);
   } catch (error) {
     if (state.session !== session) return;
     const message = describeSteamError(error);
     if (error?.code === 'key-or-privacy') {
       showKeyCard();
-      ui.apiKeyCard.setStatus('Steam отклонил запрос проверки. Проверьте ключ и приватность.', 'error');
+      ui.apiKeyCard.setStatus(t('key.rejected'), 'error');
     }
     ui.toast.error(message);
   } finally {
@@ -1473,9 +1505,9 @@ async function handleCheckChallenge(challenge) {
 async function handleCompleteChallenge(challenge) {
   if (!challenge || challenge.status !== 'active') return;
   const ok = await ui.confirmDialog.ask({
-    title: 'Отметить вызов выполненным?',
-    message: 'Steam не проверяет это автоматически. Отмечайте только реально закрытые достижения.',
-    confirmText: 'Да, выполнено',
+    title: t('challenge.completeTitle'),
+    message: t('challenge.completeMessage'),
+    confirmText: t('challenge.completeConfirm'),
     danger: false,
   });
   if (!ok) return;
@@ -1488,15 +1520,15 @@ async function handleCompleteChallenge(challenge) {
   evaluateAchievements();
   persist();
   renderActiveChallenge();
-  ui.toast.success('Вызов выполнен. Так держать!');
+  ui.toast.success(t('challenge.done'));
 }
 
 async function handleAbandonChallenge(challenge) {
   if (!challenge || challenge.status !== 'active') return;
   const ok = await ui.confirmDialog.ask({
-    title: 'Снять активный вызов?',
-    message: 'Вызов останется в истории со статусом «Снят».',
-    confirmText: 'Снять вызов',
+    title: t('challenge.abandonTitle'),
+    message: t('challenge.abandonMessage'),
+    confirmText: t('challenge.abandonConfirm'),
     danger: true,
   });
   if (!ok) return;
@@ -1509,7 +1541,7 @@ async function handleAbandonChallenge(challenge) {
   evaluateAchievements();
   persist();
   renderActiveChallenge();
-  ui.toast.info('Вызов снят.');
+  ui.toast.info(t('challenge.abandoned'));
 }
 
 function handleOpenGame(target) {
@@ -1521,13 +1553,13 @@ function handleOpenGame(target) {
   if (!appid) return;
   if (!state.api) {
     showKeyCard();
-    ui.toast.warning('Сначала подключите Steam Web API ключ.');
+    ui.toast.warning(t('spin.connectKeyFirst'));
     return;
   }
   const game = state.games.find((item) => item.appid === appid);
   navigate('roulette');
   if (!game) {
-    ui.toast.warning('Этой игры нет в загруженной библиотеке Steam.');
+    ui.toast.warning(t('game.notInLibrary'));
     return;
   }
   selectGame(game);
@@ -1539,14 +1571,14 @@ function handleOpenGame(target) {
 
 async function handleKeySubmit({ key, remember }) {
   if (!state.session?.steamid) {
-    ui.toast.error('Сначала войдите в Steam.');
+    ui.toast.error(t('auth.signInFirst'));
     return;
   }
   ui.apiKeyCard.clearStatus();
   ui.apiKeyCard.setBusy(true);
 
   if (!setApiKey(key, remember)) {
-    ui.apiKeyCard.setStatus('Не удалось сохранить ключ в браузере. Проверьте настройки хранилища.', 'error');
+    ui.apiKeyCard.setStatus(t('key.saveFailed'), 'error');
     ui.apiKeyCard.setBusy(false);
     return;
   }
@@ -1569,23 +1601,20 @@ async function handleKeySubmit({ key, remember }) {
     updateHeader();
     ui.apiKeyCard.reset();
     ui.apiKeyCard.show(false);
-    ui.toast.success(`Ключ подключён. Привет, ${profile.personaName}!`);
+    ui.toast.success(t('key.connected', { name: profile.personaName }));
     void loadLibrary({ force: true });
   } catch (error) {
     if (state.session !== session) return;
     if (error?.code === 'key-or-privacy') {
       clearApiKey();
       state.api = null;
-      ui.apiKeyCard.setStatus(
-        'Steam отклонил ключ. Проверьте, что скопировали его целиком и что профиль открыт.',
-        'error',
-      );
-      ui.toast.error('Steam отклонил API-ключ.');
+      ui.apiKeyCard.setStatus(t('key.rejectedDetail'), 'error');
+      ui.toast.error(t('key.rejectedShort'));
     } else {
       const message = describeSteamError(error);
       state.api = api;
       ui.apiKeyCard.setStatus(
-        `${message} Ключ сохранён, но ещё не проверен — попробуйте подключить его снова.`,
+        t('key.savedUnverified', { message }),
         'error',
       );
       ui.toast.error(message);
@@ -1598,9 +1627,9 @@ async function handleKeySubmit({ key, remember }) {
 async function handleForgetKey() {
   ui.settingsDialog.close();
   const ok = await ui.confirmDialog.ask({
-    title: 'Забыть API-ключ?',
-    message: 'Библиотека и достижения перестанут загружаться, пока вы не введёте новый ключ. Кэш Steam останется на устройстве.',
-    confirmText: 'Забыть ключ',
+    title: t('key.forgetTitle'),
+    message: t('key.forgetMessage'),
+    confirmText: t('key.forgetConfirm'),
     danger: true,
   });
   if (!ok) return;
@@ -1619,14 +1648,14 @@ async function handleForgetKey() {
   invalidatePool();
   state.challengeProgress = null;
   state.gamesWheelResult = null;
-  ui.libraryView.setMessage('API-ключ удалён. Введите новый ключ, чтобы снова загрузить библиотеку.');
+  ui.libraryView.setMessage(t('key.removed'));
   ui.rouletteView.showEmpty();
   ui.gamesView.clear();
   ui.apiKeyCard.reset();
   showKeyCard();
   ui.apiKeyCard.focus();
   renderActiveChallenge();
-  ui.toast.info('API-ключ забыт.');
+  ui.toast.info(t('key.forgotten'));
 }
 
 function handleChangeKey() {
@@ -1654,12 +1683,12 @@ function handleExport() {
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-  ui.toast.success('Экспорт готов: JSON-файл скачан на устройство.');
+  ui.toast.success(t('export.ready'));
 }
 
 function openImportPicker() {
   if (isDemo()) {
-    ui.toast.warning('В демо-режиме импорт отключён.');
+    ui.toast.warning(t('import.demo'));
     return;
   }
   if (ui.settingsDialog.isOpen) ui.settingsDialog.close();
@@ -1669,11 +1698,11 @@ function openImportPicker() {
 async function handleImportFile(file) {
   if (!file) return;
   if (isDemo()) {
-    ui.toast.warning('В демо-режиме импорт отключён.');
+    ui.toast.warning(t('import.demo'));
     return;
   }
   if (file.size > LIMITS.importBytes) {
-    ui.toast.error('Файл слишком большой: максимум 2 МБ.');
+    ui.toast.error(t('import.tooBig'));
     return;
   }
 
@@ -1681,24 +1710,23 @@ async function handleImportFile(file) {
   try {
     parsed = JSON.parse(await file.text());
   } catch {
-    ui.toast.error('Не удалось прочитать JSON-файл.');
+    ui.toast.error(t('import.readFailed'));
     return;
   }
 
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    ui.toast.error('Файл не похож на экспорт Steam Roulette.');
+    ui.toast.error(t('import.notExport'));
     return;
   }
   if (!parsed.stats && !parsed.history && !parsed.siteAchievements && !parsed.collections) {
-    ui.toast.error('В файле нет статистики, истории, достижений сайта или коллекций.');
+    ui.toast.error(t('import.nothing'));
     return;
   }
 
   const ok = await ui.confirmDialog.ask({
-    title: 'Импортировать данные?',
-    message:
-      'Текущие статистика, история, достижения сайта и коллекции будут заменены. Сессия и API-ключ останутся прежними.',
-    confirmText: 'Импортировать',
+    title: t('import.title'),
+    message: t('import.message'),
+    confirmText: t('import.confirm'),
     danger: false,
   });
   if (!ok) return;
@@ -1720,16 +1748,15 @@ async function handleImportFile(file) {
   }
   syncCollections();
   syncGamesWheel();
-  ui.toast.success('Данные импортированы.');
+  ui.toast.success(t('import.done'));
 }
 
 async function handleWipe() {
   ui.settingsDialog.close();
   const ok = await ui.confirmDialog.ask({
-    title: 'Удалить все локальные данные?',
-    message:
-      'Будут удалены статистика, история, достижения сайта, коллекции, сессия, API-ключ и кэш Steam. Это необратимо.',
-    confirmText: 'Удалить всё',
+    title: t('wipe.title'),
+    message: t('wipe.message'),
+    confirmText: t('wipe.confirm'),
     danger: true,
   });
   if (!ok) return;
@@ -1745,18 +1772,16 @@ async function handleWipe() {
   state.pendingAchievementToasts = [];
   await deleteCacheDatabase().catch(() => {});
   showLogin();
-  ui.toast.success('Все локальные данные удалены.');
+  ui.toast.success(t('wipe.done'));
 }
 
 async function handleLogout() {
   ui.settingsDialog.close();
   const demo = isDemo();
   const ok = await ui.confirmDialog.ask({
-    title: demo ? 'Выйти из демо-режима?' : 'Выйти из профиля?',
-    message: demo
-      ? 'Демо-данные не сохранялись. Вы вернётесь на экран входа.'
-      : 'Сессия, API-ключ и кэш Steam будут удалены. Статистика и история останутся на устройстве.',
-    confirmText: demo ? 'Выйти' : 'Выйти из профиля',
+    title: demo ? t('logout.demoTitle') : t('logout.title'),
+    message: demo ? t('logout.demoMessage') : t('logout.message'),
+    confirmText: demo ? t('logout.demoConfirm') : t('logout.confirm'),
     danger: true,
   });
   if (!ok) return;
@@ -1773,7 +1798,7 @@ async function handleLogout() {
   }
 
   showLogin();
-  ui.toast.info(demo ? 'Демо-режим закрыт.' : 'Вы вышли из профиля. Локальная статистика сохранена.');
+  ui.toast.info(demo ? t('logout.demoDone') : t('logout.done'));
 }
 
 /* ------------------------------------------------------------------ */
@@ -1795,33 +1820,33 @@ async function handleRefreshLibrary() {
   if (!state.api) {
     showKeyCard();
     ui.apiKeyCard.focus();
-    ui.toast.warning('Сначала подключите Steam Web API ключ.');
+    ui.toast.warning(t('spin.connectKeyFirst'));
     return;
   }
   const ok = await loadLibrary({ force: true });
-  if (ok) ui.toast.success('Библиотека обновлена.');
+  if (ok) ui.toast.success(t('library.refreshed'));
 }
 
 async function handleRefreshAchievements() {
   if (!state.api) {
     showKeyCard();
-    ui.toast.warning('Сначала подключите Steam Web API ключ.');
+    ui.toast.warning(t('spin.connectKeyFirst'));
     return;
   }
   if (state.poolSource === 'current') {
     if (!state.selectedGame) {
-      ui.toast.warning('Сначала выберите игру.');
+      ui.toast.warning(t('spin.chooseGameFirst'));
       return;
     }
     const data = await loadGameAchievements(state.selectedGame, { force: true, silent: true });
-    if (data) ui.toast.success('Достижения обновлены.');
+    if (data) ui.toast.success(t('achievements.refreshed'));
     return;
   }
 
   ui.rouletteView.setRefreshing(true);
   try {
     const ok = await loadPoolData({ force: true });
-    if (ok) ui.toast.success('Достижения в пуле обновлены.');
+    if (ok) ui.toast.success(t('pool.refreshed'));
   } finally {
     ui.rouletteView.setRefreshing(false);
   }
@@ -1837,12 +1862,12 @@ function handleAuthReturn() {
   cleanAuthQuery();
 
   if (result.status === 'cancelled') {
-    ui.toast.info('Вход через Steam отменён.');
+    ui.toast.info(t('auth.cancelled'));
     showLogin();
     return true;
   }
   if (result.status === 'error') {
-    ui.toast.error(AUTH_ERRORS[result.reason] || 'Не удалось войти через Steam. Попробуйте снова.');
+    ui.toast.error(AUTH_ERRORS[result.reason] || t('auth.failed'));
     showLogin();
     return true;
   }
@@ -1853,14 +1878,14 @@ function handleAuthReturn() {
     {
       steamid: result.steamid,
       source: 'steam',
-      personaName: same ? previous.personaName : 'Steam-профиль',
+      personaName: same ? previous.personaName : t('common.steamProfile'),
       avatar: same ? previous.avatar : '',
       profileUrl: STEAM.profileBase + result.steamid,
       loginAt: Date.now(),
     },
     { forceProfile: true },
   );
-  ui.toast.success('Вход через Steam завершён.');
+  ui.toast.success(t('auth.success'));
   return true;
 }
 
@@ -1871,14 +1896,14 @@ function handleManualLogin(steamid) {
     {
       steamid,
       source: 'manual',
-      personaName: same ? previous.personaName : 'Steam-профиль',
+      personaName: same ? previous.personaName : t('common.steamProfile'),
       avatar: same ? previous.avatar : '',
       profileUrl: STEAM.profileBase + steamid,
       loginAt: Date.now(),
     },
     { forceProfile: true },
   );
-  ui.toast.warning('Вход по SteamID выполнен вручную. Steam не подтверждал этот идентификатор.');
+  ui.toast.warning(t('auth.manual'));
 }
 
 /* ------------------------------------------------------------------ */

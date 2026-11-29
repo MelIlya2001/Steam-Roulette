@@ -1,10 +1,17 @@
 import { $, el, image, initials, safeImageUrl } from '../core/dom.js';
 import { STEAM } from '../config.js';
+import { t } from '../core/i18n.js';
 
 const SOURCE_LABELS = {
-  steam: 'Steam OpenID',
-  manual: 'SteamID вручную',
-  demo: 'Демо-режим',
+  get steam() {
+    return t('source.steam');
+  },
+  get manual() {
+    return t('source.manual');
+  },
+  get demo() {
+    return t('source.demo');
+  },
 };
 
 export function createSettingsDialog({
@@ -71,10 +78,10 @@ export function createSettingsDialog({
     open({ profile, session, hasKey, rememberKey, demo }) {
       renderAvatar(profile || session);
 
-      persona.textContent = profile?.personaName || session?.personaName || 'Steam-профиль';
+      persona.textContent = profile?.personaName || session?.personaName || t('common.steamProfile');
       steamId.textContent =
         session?.steamid ||
-        (demo ? 'Локальный демо-профиль' : 'SteamID недоступен');
+        (demo ? t('settingsView.localDemo') : t('settingsView.steamIdUnavailable'));
       loginType.textContent = SOURCE_LABELS[session?.source] || SOURCE_LABELS.steam;
 
       if (session?.steamid) {
@@ -85,21 +92,21 @@ export function createSettingsDialog({
       }
 
       if (demo) {
-        keyStatus.textContent = 'Демо-режим: Steam Web API не используется.';
+        keyStatus.textContent = t('settingsView.demoNoApi');
       } else if (hasKey) {
         keyStatus.textContent = rememberKey
-          ? 'Ключ подключён и хранится в localStorage этого браузера.'
-          : 'Ключ подключён и хранится только до закрытия вкладки (sessionStorage).';
+          ? t('settingsView.keyLocal')
+          : t('settingsView.keySession');
       } else {
-        keyStatus.textContent = 'Ключ не подключён. Библиотека и достижения Steam недоступны.';
+        keyStatus.textContent = t('settingsView.keyNone');
       }
 
       changeKey.hidden = demo;
       forgetKey.hidden = demo || !hasKey;
       importButton.disabled = demo;
-      importButton.title = demo ? 'Импорт недоступен в демо-режиме' : '';
+      importButton.title = demo ? t('settingsView.importDisabled') : '';
       wipeButton.hidden = false;
-      logoutButton.textContent = demo ? 'Выйти из демо' : 'Выйти из профиля';
+      logoutButton.textContent = demo ? t('settingsView.logoutDemo') : t('settingsView.logout');
 
       if (!dialog.open) dialog.showModal();
     },

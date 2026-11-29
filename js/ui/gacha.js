@@ -1,6 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
+import { t } from '../core/i18n.js';
 
 /**
  * Гачапон-рулетка: Three.js-сцена с автоматом, шариками и трубой.
@@ -314,7 +315,7 @@ export function createGacha({ container, canvas, onCrank, onReady, onError, onSt
   put(new RoundedBoxGeometry(2.3, 1.35, 0.12, 4, 0.06), plastic(0x2b2166), 0, 1.05, 1.64);
   put(
     new THREE.PlaneGeometry(1.7, 0.32),
-    new THREE.MeshBasicMaterial({ map: labelTexture('★ ГАЧА ★'), transparent: true, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ map: labelTexture(t('gacha.label')), transparent: true, toneMapped: false }),
     0,
     1.93,
     1.656,

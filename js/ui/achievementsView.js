@@ -1,5 +1,6 @@
 import { $, el } from '../core/dom.js';
 import { formatDate } from '../core/format.js';
+import { t } from '../core/i18n.js';
 import { SITE_ACHIEVEMENTS, SITE_ACHIEVEMENT_MAP } from '../data/siteAchievements.js';
 
 export function createAchievementsView() {
@@ -27,7 +28,9 @@ export function createAchievementsView() {
           el('span', { class: 'site-ach__desc', text: achievement.desc }),
           el('div', { class: 'site-ach__footer' }, [
             el('span', {
-              text: earned ? `Получено ${formatDate(earnedAt)}` : `${progress.current} / ${progress.target}`,
+              text: earned
+                ? t('siteAch.earnedOn', { date: formatDate(earnedAt) })
+                : `${progress.current} / ${progress.target}`,
             }),
             el('div', { class: 'site-ach__progress' }, [progressBar]),
           ]),

@@ -1,10 +1,12 @@
+import { t } from './core/i18n.js';
+
 /**
  * Единственное место с настройками приложения.
  * Никаких секретов здесь нет и быть не должно.
  */
 export const APP = {
   name: 'Steam Roulette',
-  version: '2.4.0',
+  version: '2.5.0',
   /** Префикс ключей localStorage/sessionStorage. Меняется вместе с версией схемы данных. */
   storagePrefix: 'sr.v2.',
   demoEnabled: true,
@@ -74,27 +76,51 @@ export const DEFAULT_FILTERS = Object.freeze({
 export const ROUTES = Object.freeze(['roulette', 'games', 'achievements', 'stats', 'history']);
 
 export const WHEEL_STYLES = Object.freeze({
-  gacha: 'Гачапон',
-  wheel: 'Колесо',
-  ribbon: 'Лента',
+  get gacha() {
+    return t('config.styleGacha');
+  },
+  get wheel() {
+    return t('config.styleWheel');
+  },
+  get ribbon() {
+    return t('config.styleRibbon');
+  },
 });
 
 export const GAME_FILTERS = Object.freeze({
-  all: 'Все игры',
-  new: 'Не начатые',
-  playing: 'В процессе',
+  get all() {
+    return t('config.filterAll');
+  },
+  get new() {
+    return t('config.filterNew');
+  },
+  get playing() {
+    return t('config.filterPlaying');
+  },
 });
 
 export const MODE_LABELS = Object.freeze({
-  single: 'Одно достижение',
-  'pack-all': 'Пачка: закрыть все',
-  'pack-one': 'Пачка: закрыть одно',
+  get single() {
+    return t('config.modeSingle');
+  },
+  get 'pack-all'() {
+    return t('config.modePackAll');
+  },
+  get 'pack-one'() {
+    return t('config.modePackOne');
+  },
 });
 
 export const CHALLENGE_STATUS_LABELS = Object.freeze({
-  active: 'Активный',
-  completed: 'Выполнен',
-  abandoned: 'Снят',
+  get active() {
+    return t('config.statusActive');
+  },
+  get completed() {
+    return t('config.statusCompleted');
+  },
+  get abandoned() {
+    return t('config.statusAbandoned');
+  },
 });
 
 export const IMAGE_HOSTS = new Set(STEAM.imageHosts);

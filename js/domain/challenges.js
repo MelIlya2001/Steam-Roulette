@@ -1,4 +1,6 @@
 import { LIMITS } from '../config.js';
+import { formatCount } from '../core/format.js';
+import { countForms, t } from '../core/i18n.js';
 import { makeId } from '../core/storage.js';
 
 const MODES = new Set(['single', 'pack-all', 'pack-one']);
@@ -26,14 +28,14 @@ export function challengeGames(challenge) {
     if (!appid || games.has(appid)) continue;
     games.set(appid, {
       appid,
-      name: achievement.gameName || 'Игра',
+      name: achievement.gameName || t('common.game'),
       icon: achievement.gameIcon || '',
     });
   }
   if (games.size === 0 && challenge?.appid) {
     games.set(Number(challenge.appid), {
       appid: Number(challenge.appid),
-      name: challenge.gameName || 'Игра',
+      name: challenge.gameName || t('common.game'),
       icon: '',
     });
   }
@@ -41,10 +43,10 @@ export function challengeGames(challenge) {
 }
 
 function challengeLabel(games) {
-  if (games.length === 0) return 'Игра';
+  if (games.length === 0) return t('common.game');
   if (games.length === 1) return games[0].name;
   if (games.length <= 3) return games.map((game) => game.name).join(', ');
-  return `${games.length} игры`;
+  return formatCount(games.length, ...countForms('count.game'));
 }
 
 export function createChallenge({ mode, winners, options }) {
@@ -150,11 +152,11 @@ export function trimHistory(history, limit = LIMITS.maxHistory) {
 
 export function optionLabels(options) {
   const labels = [];
-  if (options?.timer) labels.push(`Таймер ${options.timer} мин`);
-  if (options?.noGuide) labels.push('Без гайдов');
-  if (options?.stream) labels.push('Стрим');
-  if (options?.screenshot) labels.push('Скриншот');
-  if (options?.hardcore) labels.push('Хардкор');
-  if (options?.noSave) labels.push('Без сохранений');
+  if (options?.timer) labels.push(t('domain.timer', { n: options.timer }));
+  if (options?.noGuide) labels.push(t('domain.noGuide'));
+  if (options?.stream) labels.push(t('domain.stream'));
+  if (options?.screenshot) labels.push(t('domain.screenshot'));
+  if (options?.hardcore) labels.push(t('domain.hardcore'));
+  if (options?.noSave) labels.push(t('domain.noSave'));
   return labels;
 }

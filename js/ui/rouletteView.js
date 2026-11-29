@@ -1,5 +1,6 @@
 import { $, el, gameBadge, safeImageUrl, show } from '../core/dom.js';
 import { formatPercent } from '../core/format.js';
+import { t } from '../core/i18n.js';
 import { DEFAULT_FILTERS, LIMITS, MODE_LABELS, WHEEL_STYLES } from '../config.js';
 import {
   achievementDescription,
@@ -133,13 +134,13 @@ export function createRouletteView({
     gacha = null;
     gachaWrap.classList.add('is-failed');
     gachaStatus.hidden = false;
-    gachaStatus.textContent = 'Гачапон недоступен: браузер не поддерживает WebGL. Включили колесо.';
+    gachaStatus.textContent = t('roulette.gachaFailed');
     if (wheelStyle === 'gacha') {
       wheelStyle = 'wheel';
       syncWheelStyleControls();
       onWheelStyleChange?.(wheelStyle);
     }
-    onNotice?.('Гачапон не запустился: браузер не поддерживает WebGL. Включили колесо.');
+    onNotice?.(t('roulette.gachaFailedNotice'));
     if (error) console.warn('Gacha unavailable', error);
   }
 
@@ -189,7 +190,7 @@ export function createRouletteView({
       retryButton = el('button', {
         class: 'btn btn--ghost',
         type: 'button',
-        text: 'Повторить',
+        text: t('common.retry'),
         style: { 'margin-top': '14px' },
         onclick: retry,
       });
@@ -229,10 +230,13 @@ export function createRouletteView({
 
     const meta = [];
     if (achievement.gameName) meta.push(achievement.gameName);
-    if (Number.isFinite(achievement.percent)) meta.push(`${formatPercent(achievement.percent)} игроков`);
-    else meta.push('редкость неизвестна');
-    if (achievement.hidden) meta.push('скрытое');
-    if (achievement.unlocked) meta.push('закрыто');
+    if (Number.isFinite(achievement.percent)) {
+      meta.push(t('roulette.players', { percent: formatPercent(achievement.percent) }));
+    } else {
+      meta.push(t('roulette.unknownRarity'));
+    }
+    if (achievement.hidden) meta.push(t('roulette.hidden'));
+    if (achievement.unlocked) meta.push(t('roulette.unlocked'));
 
     return el(
       'div',
@@ -262,18 +266,18 @@ export function createRouletteView({
             ? el('div', { class: 'spinner', 'aria-hidden': 'true' })
             : el('span', { 'aria-hidden': 'true', text: '🕳️' }),
           el('p', {
-            text: loading
-              ? 'Загружаем достижения из Steam…'
-              : 'В пуле нет достижений. Измени фильтры или выбери другой пул.',
+            text: loading ? t('roulette.loadingSteam') : t('roulette.emptyPreview'),
           }),
         ]),
       );
     }
     poolList.replaceChildren(fragment);
     poolList.classList.toggle('is-expanded', poolExpanded);
-    poolCount.textContent = `${sorted.length} в пуле`;
+    poolCount.textContent = t('roulette.poolCount', { n: sorted.length });
     show(poolMore, sorted.length > POOL_PREVIEW);
-    poolMore.textContent = poolExpanded ? 'Свернуть' : `Показать все (${sorted.length})`;
+    poolMore.textContent = poolExpanded
+      ? t('roulette.collapse')
+      : t('roulette.showAll', { n: sorted.length });
   }
 
   function clampPackSize(value = packSize) {
@@ -290,9 +294,7 @@ export function createRouletteView({
 
   function updatePlaceholder() {
     placeholder.hidden = currentPool.length > 0;
-    placeholder.textContent = loading
-      ? 'Загружаем достижения из выбранных игр…'
-      : placeholderDefault;
+    placeholder.textContent = loading ? t('roulette.placeholderLoading') : placeholderDefault;
   }
 
   function renderStatus() {
@@ -304,13 +306,13 @@ export function createRouletteView({
     poolStatus.hidden = false;
     const parts = [];
     if (status.loading) {
-      parts.push(`Загружаем достижения: ${status.loaded} из ${status.total} игр…`);
+      parts.push(t('roulette.statusLoading', { loaded: status.loaded, total: status.total }));
     } else if (status.truncated) {
-      parts.push(`Показаны достижения ${status.total} из ${status.totalGames} игр.`);
+      parts.push(t('roulette.statusTruncated', { total: status.total, totalGames: status.totalGames }));
     }
-    if (status.errors) parts.push(`Не удалось загрузить: ${status.errors}.`);
+    if (status.errors) parts.push(t('roulette.statusErrors', { n: status.errors }));
     if (status.truncated && !status.loading) {
-      parts.push('Можно выбрать коллекцию или догрузить ещё.');
+      parts.push(t('roulette.statusTruncatedHint'));
     }
     poolStatusText.textContent = parts.join(' ');
     const percent = status.total ? Math.round((status.loaded / status.total) * 100) : 0;
@@ -324,11 +326,11 @@ export function createRouletteView({
     currentPool = filterAchievements(allAchievements, filters);
     const summary = poolSummary(allAchievements, currentPool);
     poolInfo.replaceChildren(
-      el('span', { text: 'В пуле ' }),
+      el('span', { text: t('roulette.poolIn') + ' ' }),
       el('b', { text: String(summary.pool) }),
-      el('span', { text: ` из ${summary.total}` }),
-      el('span', { text: ` · игр: ${summary.games}` }),
-      el('span', { text: ` · закрыто ${summary.unlocked}` }),
+      el('span', { text: ' ' + t('roulette.poolOf', { total: summary.total }) }),
+      el('span', { text: ' ' + t('roulette.poolGames', { n: summary.games }) }),
+      el('span', { text: ' ' + t('roulette.poolUnlocked', { n: summary.unlocked }) }),
     );
     updatePlaceholder();
     clampPackSize();
@@ -472,7 +474,7 @@ export function createRouletteView({
     setGame(nextGame, nextData) {
       applyPool([{ game: nextGame, data: nextData }], { loading: false });
     },
-    showPoolEmpty(title = 'Пул пуст', text = 'Выберите другой источник игр.') {
+    showPoolEmpty(title = t('roulette.emptyPoolTitle'), text = t('roulette.emptyPoolText')) {
       gamesData = [];
       currentPool = [];
       loading = false;
@@ -486,7 +488,7 @@ export function createRouletteView({
       poolStatus.hidden = true;
       spinButton.disabled = true;
     },
-    showLoading(title = 'Загружаем достижения…', text = 'Steam отдаёт список достижений и прогресс.') {
+    showLoading(title = t('roulette.loadingTitle'), text = t('roulette.loadingText')) {
       gamesData = [];
       currentPool = [];
       loading = false;
@@ -510,7 +512,7 @@ export function createRouletteView({
       clearGachaItems();
       stageContent.hidden = true;
       stageEmpty.hidden = false;
-      setEmpty('Не удалось загрузить достижения', message, { hint: false, retry: onRetry });
+      setEmpty(t('roulette.errorTitle'), message, { hint: false, retry: onRetry });
       poolStatus.hidden = true;
       spinButton.disabled = true;
     },
@@ -566,7 +568,7 @@ export function createRouletteView({
           syncWheelStyleControls();
           onWheelStyleChange?.(wheelStyle);
           ok = await roundWheel.animate(winners[0], currentPool);
-          if (ok) onNotice?.('Гачапон не смог прокрутиться — показали колесо.');
+          if (ok) onNotice?.(t('roulette.gachaSpinFailed'));
         }
       } else if (wheelStyle === 'wheel') {
         ok = await roundWheel.animate(winners[0], currentPool);

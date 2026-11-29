@@ -1,4 +1,5 @@
 import { $ } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 
 export function createConfirmDialog() {
   const dialog = $('#confirmDialog');
@@ -33,7 +34,13 @@ export function createConfirmDialog() {
   });
 
   return {
-    ask({ title: heading = 'Подтверждение', message: text = '', confirmText = 'Подтвердить', cancelText = 'Отмена', danger = true } = {}) {
+    ask({
+      title: heading = t('confirm.eyebrow'),
+      message: text = '',
+      confirmText = t('common.confirm'),
+      cancelText = t('common.cancel'),
+      danger = true,
+    } = {}) {
       if (resolveCurrent) finish(false);
       title.textContent = heading;
       message.textContent = text;

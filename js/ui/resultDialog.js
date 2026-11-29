@@ -1,5 +1,6 @@
 import { $, el, gameBadge, safeImageUrl } from '../core/dom.js';
-import { formatCount } from '../core/format.js';
+import { formatCount, formatPercent } from '../core/format.js';
+import { countForms, t } from '../core/i18n.js';
 import {
   achievementDescription,
   achievementName,
@@ -12,7 +13,7 @@ function achievementLink(achievement, className = '') {
     href: achievementSearchUrl(achievement),
     target: '_blank',
     rel: 'noopener noreferrer',
-    title: 'Найти достижение в Google',
+    title: t('resultView.googleTitle'),
     text: achievementName(achievement),
   });
 }
@@ -45,11 +46,13 @@ function resultItem(achievement) {
   }
 
   const tags = [];
-  if (achievement.hidden) tags.push(el('span', { class: 'tag tag--hidden', text: 'скрытое' }));
+  if (achievement.hidden) tags.push(el('span', { class: 'tag tag--hidden', text: t('common.hidden') }));
   if (Number.isFinite(achievement.percent) && achievement.percent < 10) {
-    tags.push(el('span', { class: 'tag tag--rare', text: 'редкое' }));
+    tags.push(el('span', { class: 'tag tag--rare', text: t('resultView.rare') }));
   }
-  if (achievement.unlocked) tags.push(el('span', { class: 'tag tag--unlocked', text: 'уже закрыто' }));
+  if (achievement.unlocked) {
+    tags.push(el('span', { class: 'tag tag--unlocked', text: t('resultView.alreadyUnlocked') }));
+  }
 
   return el('div', { class: 'result-ach' }, [
     iconBox,
@@ -64,8 +67,8 @@ function resultItem(achievement) {
         text: [
           achievement.gameName,
           Number.isFinite(achievement.percent)
-            ? `закрыли ${achievement.percent.toFixed(1).replace('.', ',')}% игроков`
-            : 'процент недоступен',
+            ? t('resultView.unlockedBy', { percent: formatPercent(achievement.percent) })
+            : t('resultView.percentUnknown'),
         ]
           .filter(Boolean)
           .join(' · '),
@@ -153,24 +156,27 @@ export function createResultDialog({ onAction, onClosed }) {
       for (const winner of result.winners) {
         if (!winner?.appid || seen.has(winner.appid)) continue;
         seen.add(winner.appid);
-        games.push(winner.gameName || 'Игра');
+        games.push(winner.gameName || t('common.game'));
       }
 
-      eyebrow.textContent = result.mode === 'single' ? 'Выпало достижение' : 'Выпала пачка';
+      eyebrow.textContent = result.mode === 'single'
+        ? t('resultView.eyebrowSingle')
+        : t('resultView.eyebrowPack');
       if (result.winners.length === 1) {
         title.replaceChildren(achievementLink(result.winners[0], 'result-title-link'));
       } else {
         title.textContent = formatCount(
           result.winners.length,
-          'достижение',
-          'достижения',
-          'достижений',
+          ...countForms('count.achievement'),
         );
       }
       sub.textContent =
         games.length > 1
-          ? `${formatCount(games.length, 'игра', 'игры', 'игр')}: ${games.slice(0, 3).join(', ')}${games.length > 3 ? '…' : ''} · прими вызов и закрой его в Steam.`
-          : `${games[0] || result.gameName || 'Игра'} · прими вызов и закрой его в Steam.`;
+          ? t('resultView.subPack', {
+              games: formatCount(games.length, ...countForms('count.game')),
+              names: games.slice(0, 3).join(', ') + (games.length > 3 ? '…' : ''),
+            })
+          : t('resultView.subSingle', { game: games[0] || result.gameName || t('common.game') });
 
       const fragment = document.createDocumentFragment();
       for (const achievement of result.winners) fragment.append(resultItem(achievement));
@@ -178,9 +184,9 @@ export function createResultDialog({ onAction, onClosed }) {
 
       const unlockedCount = result.winners.filter((item) => item.unlocked).length;
       const notices = [];
-      if (unlockedCount > 0) notices.push(`Среди выбранных уже закрыто: ${unlockedCount}.`);
-      if (result.mode === 'pack-one') notices.push('Для выполнения достаточно закрыть любое одно достижение.');
-      if (result.demo) notices.push('Демо-режим: прогресс не сохраняется на диск.');
+      if (unlockedCount > 0) notices.push(t('resultView.noticeUnlocked', { n: unlockedCount }));
+      if (result.mode === 'pack-one') notices.push(t('resultView.noticePackOne'));
+      if (result.demo) notices.push(t('resultView.noticeDemo'));
       if (notices.length) {
         notice.textContent = notices.join(' ');
         notice.hidden = false;

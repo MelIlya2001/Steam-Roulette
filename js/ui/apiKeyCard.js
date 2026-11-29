@@ -1,5 +1,6 @@
 import { $, show } from '../core/dom.js';
 import { STEAM } from '../config.js';
+import { t } from '../core/i18n.js';
 
 export function createApiKeyCard({ onSubmit }) {
   const card = $('#apiKeyCard');
@@ -30,13 +31,13 @@ export function createApiKeyCard({ onSubmit }) {
     input.disabled = value;
     remember.disabled = value;
     submit.setAttribute('aria-busy', value ? 'true' : 'false');
-    submit.textContent = value ? 'Проверяем…' : 'Проверить и подключить';
+    submit.textContent = value ? t('keycard.checking') : t('keycard.check');
   }
 
   toggle.addEventListener('click', () => {
     const showing = input.type === 'text';
     input.type = showing ? 'password' : 'text';
-    toggle.textContent = showing ? 'Показать' : 'Скрыть';
+    toggle.textContent = showing ? t('common.show') : t('common.hide');
     toggle.setAttribute('aria-pressed', showing ? 'false' : 'true');
     input.focus();
   });
@@ -50,7 +51,7 @@ export function createApiKeyCard({ onSubmit }) {
     if (busy) return;
     const key = input.value.trim();
     if (!STEAM.apiKeyPattern.test(key)) {
-      setStatus('Ключ должен состоять ровно из 32 символов: цифры и латинские буквы A–F.', 'error');
+      setStatus(t('keycard.invalid'), 'error');
       input.focus();
       return;
     }
@@ -73,7 +74,7 @@ export function createApiKeyCard({ onSubmit }) {
     reset() {
       input.value = '';
       input.type = 'password';
-      toggle.textContent = 'Показать';
+      toggle.textContent = t('common.show');
       toggle.setAttribute('aria-pressed', 'false');
       setBusy(false);
       clearStatus();
@@ -85,7 +86,7 @@ export function createApiKeyCard({ onSubmit }) {
     clear() {
       input.value = '';
       input.type = 'password';
-      toggle.textContent = 'Показать';
+      toggle.textContent = t('common.show');
       toggle.setAttribute('aria-pressed', 'false');
       setBusy(false);
       clearStatus();

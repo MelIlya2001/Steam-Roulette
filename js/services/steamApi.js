@@ -1,5 +1,6 @@
 import { CACHE_TTL, LIMITS, STEAM } from '../config.js';
 import { cacheGet, cacheSet } from '../core/cache.js';
+import { getLanguage, t } from '../core/i18n.js';
 import { BridgeError } from '../core/jsonpBridge.js';
 
 export class SteamApiError extends Error {
@@ -11,7 +12,9 @@ export class SteamApiError extends Error {
   }
 }
 
-const LANG = 'russian';
+function steamLang() {
+  return getLanguage() === 'ru' ? 'russian' : 'english';
+}
 
 function text(value, max = LIMITS.nameLength) {
   return typeof value === 'string'
@@ -44,7 +47,7 @@ function normalizeGame(raw) {
   if (!id) return null;
   return {
     appid: id,
-    name: text(raw.name, 200) || 'Приложение ' + id,
+    name: text(raw.name, 200) || t('steam.appFallback', { id }),
     playtime: num(raw.playtime_forever, 0),
     playtime2Weeks: num(raw.playtime_2weeks, 0),
     icon: iconUrl(id, raw.img_icon_url),
@@ -153,23 +156,23 @@ export function describeSteamError(error) {
   const code = error?.code || 'unknown';
   switch (code) {
     case 'no-key':
-      return 'Не подключён Steam Web API ключ.';
+      return t('steam.noKey');
     case 'key-or-privacy':
-      return 'Steam не принял запрос. Проверьте API-ключ и откройте «Детали игр» в настройках приватности.';
+      return t('steam.keyOrPrivacy');
     case 'private-profile':
-      return 'Steam не отдаёт библиотеку. Включите «Детали игр: Открыто» в настройках приватности Steam.';
+      return t('steam.privateProfile');
     case 'no-stats':
-      return 'В этой игре нет достижений Steam или они недоступны.';
+      return t('steam.noStats');
     case 'network':
-      return 'Steam не ответил. Проверьте интернет, API-ключ и приватность профиля.';
+      return t('steam.network');
     case 'timeout':
-      return 'Steam отвечает слишком долго. Попробуйте ещё раз.';
+      return t('steam.timeout');
     case 'bridge':
-      return 'Не удалось запустить защищённый Steam-мост. Обновите страницу.';
+      return t('steam.bridge');
     case 'quota':
-      return 'Не хватает места в локальном хранилище браузера. Очистите кэш.';
+      return t('steam.quota');
     default:
-      return 'Не удалось получить данные из Steam. Попробуйте позже.';
+      return t('steam.unknown');
   }
 }
 
@@ -196,7 +199,7 @@ export function createSteamApi({ bridge, getKey }) {
     if (!player) throw new SteamApiError('bad-response');
     const profile = {
       steamid,
-      personaName: text(player.personaname, 80) || 'Steam-профиль',
+      personaName: text(player.personaname, 80) || t('common.steamProfile'),
       avatar: typeof player.avatarfull === 'string' ? player.avatarfull : '',
       profileUrl: typeof player.profileurl === 'string' ? player.profileurl : STEAM.profileBase + steamid,
       visibility: num(player.communityvisibilitystate, 0, 0, 3),
@@ -242,15 +245,15 @@ export function createSteamApi({ bridge, getKey }) {
     if (!STEAM.steamIdPattern.test(steamid)) throw new SteamApiError('bad-steamid');
     const appid = appId(id);
     if (!appid) throw new SteamApiError('bad-appid');
-    const cacheKey = `achievements:${steamid}:${appid}:${LANG}`;
+    const cacheKey = `achievements:${steamid}:${appid}:${steamLang()}`;
     if (!force) {
       const cached = await cacheGet(cacheKey);
       if (cached) return cached.value;
     }
 
     const [schemaResult, playerResult, percentResult] = await Promise.allSettled([
-      call('/ISteamUserStats/GetSchemaForGame/v2/', { appid, l: LANG }),
-      call('/ISteamUserStats/GetPlayerAchievements/v1/', { steamid, appid, l: LANG }),
+      call('/ISteamUserStats/GetSchemaForGame/v2/', { appid, l: steamLang() }),
+      call('/ISteamUserStats/GetPlayerAchievements/v1/', { steamid, appid, l: steamLang() }),
       call('/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/', { gameid: appid }),
     ]);
 
@@ -299,7 +302,7 @@ export function createSteamApi({ bridge, getKey }) {
     const data = await call('/ISteamUserStats/GetPlayerAchievements/v1/', {
       steamid,
       appid,
-      l: LANG,
+      l: steamLang(),
     });
     if (data?.playerstats && data.playerstats.success === false) {
       const errorText = String(data.playerstats.error || '').toLowerCase();

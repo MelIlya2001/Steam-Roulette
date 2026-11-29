@@ -1,9 +1,16 @@
 import { $, $$, el, image, initials, svgIcon } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 
 const SOURCE_LABELS = {
-  steam: 'Steam OpenID',
-  manual: 'SteamID вручную',
-  demo: 'Демо-режим',
+  get steam() {
+    return t('source.steam');
+  },
+  get manual() {
+    return t('source.manual');
+  },
+  get demo() {
+    return t('source.demo');
+  },
 };
 
 export function createHeader({ onOpenSettings }) {
@@ -14,8 +21,8 @@ export function createHeader({ onOpenSettings }) {
     {
       class: 'icon-btn',
       type: 'button',
-      title: 'Настройки профиля',
-      'aria-label': 'Настройки профиля',
+      title: t('header.settings'),
+      'aria-label': t('header.settings'),
     },
     [svgIcon('settings')],
   );
@@ -45,7 +52,7 @@ export function createHeader({ onOpenSettings }) {
       clear();
       return;
     }
-    const name = profile.personaName || 'Steam-профиль';
+    const name = profile.personaName || t('common.steamProfile');
     const chip = el('div', { class: 'user-chip', title: name }, [
       avatarNode(profile, name),
       el('span', { class: 'user-chip__body' }, [

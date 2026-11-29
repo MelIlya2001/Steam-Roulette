@@ -1,3 +1,5 @@
+import { t } from '../core/i18n.js';
+
 export const RIBBON_LENGTH = 48;
 export const WINNER_INDEX = 40;
 
@@ -34,9 +36,9 @@ export function buildRibbon(pool, winner, rng = Math.random, length = RIBBON_LEN
 
 export function modeSummary(mode, winners) {
   const count = winners.length;
-  if (mode === 'pack-all') return `Закрыть все ${count}`;
-  if (mode === 'pack-one') return `Закрыть любое из ${count}`;
-  return 'Одно достижение';
+  if (mode === 'pack-all') return t('domain.modePackAll', { n: count });
+  if (mode === 'pack-one') return t('domain.modePackOne', { n: count });
+  return t('domain.modeSingle');
 }
 
 export function winnerKey(winner) {
@@ -55,7 +57,7 @@ export function winnersGames(winners) {
     if (!appid || games.has(appid)) continue;
     games.set(appid, {
       appid,
-      name: winner.gameName || 'Игра',
+      name: winner.gameName || t('common.game'),
       icon: winner.gameIcon || '',
     });
   }

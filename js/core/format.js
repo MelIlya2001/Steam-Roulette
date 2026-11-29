@@ -1,20 +1,43 @@
-const DATE_FORMAT = new Intl.DateTimeFormat('ru-RU', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-});
+import { getLocale, t } from './i18n.js';
 
-const TIME_FORMAT = new Intl.DateTimeFormat('ru-RU', {
-  day: '2-digit',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
+let dateFormat = null;
+let timeFormat = null;
+let numberFormat = null;
+
+function dateFormatter() {
+  if (!dateFormat) {
+    dateFormat = new Intl.DateTimeFormat(getLocale(), {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+  return dateFormat;
+}
+
+function timeFormatter() {
+  if (!timeFormat) {
+    timeFormat = new Intl.DateTimeFormat(getLocale(), {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+  return timeFormat;
+}
+
+function decimalFormatter() {
+  if (!numberFormat) {
+    numberFormat = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 });
+  }
+  return numberFormat;
+}
 
 export function formatDate(timestamp) {
   if (!timestamp) return '—';
   try {
-    return DATE_FORMAT.format(new Date(timestamp));
+    return dateFormatter().format(new Date(timestamp));
   } catch {
     return '—';
   }
@@ -23,7 +46,7 @@ export function formatDate(timestamp) {
 export function formatDateTime(timestamp) {
   if (!timestamp) return '—';
   try {
-    return TIME_FORMAT.format(new Date(timestamp));
+    return timeFormatter().format(new Date(timestamp));
   } catch {
     return '—';
   }
@@ -31,22 +54,23 @@ export function formatDateTime(timestamp) {
 
 export function formatPlaytime(minutes) {
   const value = Number(minutes) || 0;
-  if (value < 60) return `${value} мин`;
+  if (value < 60) return `${value} ${t('unit.min')}`;
   const hours = value / 60;
-  if (hours < 10) return `${hours.toFixed(1).replace('.', ',')} ч`;
-  return `${Math.round(hours)} ч`;
+  if (hours < 10) return `${decimalFormatter().format(hours)} ${t('unit.hour')}`;
+  return `${Math.round(hours)} ${t('unit.hour')}`;
 }
 
 export function formatPercent(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return '—';
   if (n > 0 && n < 1) return '<1%';
-  if (n > 0 && n < 10) return n.toFixed(1).replace('.', ',') + '%';
+  if (n > 0 && n < 10) return decimalFormatter().format(n) + '%';
   return Math.round(n) + '%';
 }
 
 export function plural(n, one, few, many) {
   const value = Math.abs(Number(n)) || 0;
+  if (many === undefined) return value === 1 ? one : few;
   const mod10 = value % 10;
   const mod100 = value % 100;
   if (mod10 === 1 && mod100 !== 11) return one;
@@ -70,13 +94,13 @@ export function formatDuration(ms) {
 export function timeAgo(timestamp) {
   if (!timestamp) return '—';
   const diff = Date.now() - timestamp;
-  if (diff < 60_000) return 'только что';
+  if (diff < 60_000) return t('time.justNow');
   const minutes = Math.floor(diff / 60_000);
-  if (minutes < 60) return `${minutes} ${plural(minutes, 'минуту', 'минуты', 'минут')} назад`;
+  if (minutes < 60) return t('time.minutesAgo', { n: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} ${plural(hours, 'час', 'часа', 'часов')} назад`;
+  if (hours < 24) return t('time.hoursAgo', { n: hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} ${plural(days, 'день', 'дня', 'дней')} назад`;
+  if (days < 7) return t('time.daysAgo', { n: days });
   return formatDate(timestamp);
 }
 

@@ -1,5 +1,6 @@
 import { $, debounce, el, image, initials, show, svgIcon } from '../core/dom.js';
 import { formatPlaytime } from '../core/format.js';
+import { getLocale, t } from '../core/i18n.js';
 import { LIMITS } from '../config.js';
 
 export function createLibraryView({
@@ -36,19 +37,21 @@ export function createLibraryView({
   let retryHandler = null;
 
   function compareGames(a, b) {
-    if (sortMode === 'name') return a.name.localeCompare(b.name, 'ru');
-    if (sortMode === 'playtime') return b.playtime - a.playtime || a.name.localeCompare(b.name, 'ru');
+    if (sortMode === 'name') return a.name.localeCompare(b.name, getLocale());
+    if (sortMode === 'playtime') {
+      return b.playtime - a.playtime || a.name.localeCompare(b.name, getLocale());
+    }
     return (
       b.playtime2Weeks - a.playtime2Weeks ||
       b.playtime - a.playtime ||
-      a.name.localeCompare(b.name, 'ru')
+      a.name.localeCompare(b.name, getLocale())
     );
   }
 
   function filteredGames() {
-    const needle = query.trim().toLocaleLowerCase('ru');
+    const needle = query.trim().toLocaleLowerCase(getLocale());
     let source = needle
-      ? games.filter((game) => game.name.toLocaleLowerCase('ru').includes(needle))
+      ? games.filter((game) => game.name.toLocaleLowerCase(getLocale()).includes(needle))
       : games;
     if (collectionFilter) {
       const collection = collections.find((item) => item.id === collectionFilter);
@@ -59,7 +62,7 @@ export function createLibraryView({
   }
 
   function renderCollections() {
-    const options = [el('option', { value: '', text: 'Все игры' })];
+    const options = [el('option', { value: '', text: t('libraryView.allGames') })];
     for (const collection of collections) {
       options.push(
         el('option', {
@@ -101,14 +104,14 @@ export function createLibraryView({
     const checkbox = el('input', {
       type: 'checkbox',
       checked: poolSelected.has(game.appid),
-      'aria-label': `Участвует ли «${game.name}» в пуле`,
+      'aria-label': t('libraryView.includeGame', { name: game.name }),
     });
     checkbox.addEventListener('change', () => {
       onTogglePool?.(game.appid, checkbox.checked);
     });
     const checkWrap = el(
       'label',
-      { class: 'game-row__check', title: 'Добавить игру в пул' },
+      { class: 'game-row__check', title: t('libraryView.addToPool') },
       [checkbox],
     );
 
@@ -128,7 +131,9 @@ export function createLibraryView({
           el('span', { class: 'game-row__meta' }, [
             el('span', { text: formatPlaytime(game.playtime) }),
             game.playtime2Weeks > 0
-              ? el('span', { text: '· за 2 нед. ' + formatPlaytime(game.playtime2Weeks) })
+              ? el('span', {
+                  text: t('libraryView.lastTwoWeeks', { time: formatPlaytime(game.playtime2Weeks) }),
+                })
               : null,
           ]),
         ]),
@@ -152,7 +157,7 @@ export function createLibraryView({
           ? el('button', {
               class: 'btn btn--ghost btn--small',
               type: 'button',
-              text: 'Повторить',
+              text: t('common.retry'),
               onclick: () => retryHandler?.(),
             })
           : null,
@@ -165,35 +170,37 @@ export function createLibraryView({
     checkNodes = new Map();
     syncPoolActions();
     if (state === 'loading') {
-      renderState(stateMessage || 'Загружаем библиотеку…', 'loading');
+      renderState(stateMessage || t('library.loading'), 'loading');
       return;
     }
     if (state === 'error') {
-      renderState(stateMessage || 'Не удалось загрузить библиотеку.', 'error');
+      renderState(stateMessage || t('libraryView.loadError'), 'error');
       return;
     }
     if (games.length === 0) {
-      renderState(stateMessage || 'Библиотека пуста. Проверьте настройки приватности Steam.', 'empty');
+      renderState(stateMessage || t('library.empty'), 'empty');
       return;
     }
 
     const filtered = filteredGames();
     if (filtered.length === 0) {
       const message = query.trim()
-        ? `По запросу «${query.trim()}» ничего не найдено.`
+        ? t('libraryView.nothingFoundQuery', { query: query.trim() })
         : collectionFilter
-          ? 'В этой коллекции нет игр из загруженной библиотеки.'
-          : 'Ничего не найдено.';
+          ? t('libraryView.nothingFoundCollection')
+          : t('libraryView.nothingFound');
       renderState(message, 'empty');
       return;
     }
 
     show(more, filtered.length > shown);
     if (filtered.length > shown) {
-      more.textContent = `Показать ещё (${filtered.length - shown})`;
+      more.textContent = t('libraryView.showMoreCount', { n: filtered.length - shown });
     }
     count.textContent =
-      query.trim() || collectionFilter ? `${filtered.length} из ${games.length}` : String(games.length);
+      query.trim() || collectionFilter
+        ? t('libraryView.filteredCount', { shown: filtered.length, total: games.length })
+        : String(games.length);
 
     const fragment = document.createDocumentFragment();
     for (const game of filtered.slice(0, shown)) fragment.append(row(game));
@@ -244,7 +251,7 @@ export function createLibraryView({
   poolClear.addEventListener('click', () => onPoolClear?.());
 
   return {
-    setLoading(message = 'Загружаем библиотеку…') {
+    setLoading(message = t('library.loading')) {
       state = 'loading';
       stateMessage = message;
       retryHandler = null;

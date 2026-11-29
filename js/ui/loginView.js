@@ -1,11 +1,18 @@
 import { $, show } from '../core/dom.js';
 import { APP } from '../config.js';
+import { t } from '../core/i18n.js';
 import { parseManualSteamId } from '../services/steamAuth.js';
 
 const MANUAL_ERRORS = {
-  empty: 'Введите SteamID64 или ссылку на профиль.',
-  vanity: 'Короткие ссылки /id/… не поддерживаются: скопируйте ссылку вида steamcommunity.com/profiles/765…',
-  format: 'Не удалось распознать SteamID64. Нужно 17 цифр, начинающиеся с 7656119, или ссылка /profiles/.',
+  get empty() {
+    return t('login.error.empty');
+  },
+  get vanity() {
+    return t('login.error.vanity');
+  },
+  get format() {
+    return t('login.error.format');
+  },
 };
 
 export function createLoginView({ onSteamLogin, onManualLogin, onDemo, toast }) {
@@ -22,8 +29,8 @@ export function createLoginView({ onSteamLogin, onManualLogin, onDemo, toast }) 
     } catch (error) {
       toast.error(
         error?.message === 'file-protocol'
-          ? 'Вход через Steam не работает с файла. Откройте сайт по http(s) — например, через GitHub Pages.'
-          : 'Не удалось начать вход через Steam. Попробуйте ещё раз.',
+          ? t('login.error.fileProtocol')
+          : t('login.error.start'),
       );
     }
   });

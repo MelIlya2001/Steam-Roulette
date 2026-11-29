@@ -1,3 +1,5 @@
+import { t } from '../core/i18n.js';
+
 export function isRare(achievement) {
   return Number.isFinite(achievement?.percent) && achievement.percent < 10;
 }
@@ -48,7 +50,7 @@ export function poolGames(pool) {
     if (!achievement?.appid || games.has(achievement.appid)) continue;
     games.set(achievement.appid, {
       appid: achievement.appid,
-      name: achievement.gameName || 'Игра',
+      name: achievement.gameName || t('common.game'),
       icon: achievement.gameIcon || '',
     });
   }
@@ -66,25 +68,25 @@ export function poolSummary(all, filtered) {
 }
 
 export function achievementSearchUrl(achievement) {
-  const query = [achievement?.gameName, achievementName(achievement), 'Steam достижение']
+  const query = [achievement?.gameName, achievementName(achievement), t('domain.searchSuffix')]
     .filter(Boolean)
     .join(' ');
   return 'https://www.google.com/search?q=' + encodeURIComponent(query);
 }
 
 export function achievementName(achievement) {
-  if (!achievement) return 'Достижение';
+  if (!achievement) return t('common.achievement');
   if (achievement.hidden && (!achievement.name || achievement.name === achievement.apiName)) {
-    return 'Скрытое достижение';
+    return t('domain.hiddenAchievement');
   }
-  return achievement.name || achievement.apiName || 'Достижение';
+  return achievement.name || achievement.apiName || t('common.achievement');
 }
 
 export function achievementDescription(achievement) {
   if (!achievement) return '';
   if (achievement.description) return achievement.description;
-  if (achievement.hidden) return 'Описание откроется после получения достижения.';
-  return 'Без описания.';
+  if (achievement.hidden) return t('domain.hiddenDescription');
+  return t('domain.noDescription');
 }
 
 export function sortPoolByRarity(list) {

@@ -1,5 +1,6 @@
 import { $, el, gameBadge, safeImageUrl, svgIcon } from '../core/dom.js';
 import { formatDateTime, timeAgo } from '../core/format.js';
+import { getLocale, t } from '../core/i18n.js';
 import { CHALLENGE_STATUS_LABELS, MODE_LABELS } from '../config.js';
 import { challengeGames, optionLabels, timerRemaining } from '../domain/challenges.js';
 
@@ -35,14 +36,14 @@ export function createHistoryView({ onComplete, onAbandon, onOpenGame }) {
   function actions(challenge) {
     const wrap = el('div', { class: 'history-item__actions' });
     if (onOpenGame) {
-      const open = el('button', { class: 'btn btn--ghost', type: 'button', text: 'К игре' });
+      const open = el('button', { class: 'btn btn--ghost', type: 'button', text: t('challengeView.toGame') });
       open.addEventListener('click', () => onOpenGame(challenge));
       wrap.append(open);
     }
     if (challenge.status === 'active') {
-      const complete = el('button', { class: 'btn', type: 'button', text: 'Выполнить' });
+      const complete = el('button', { class: 'btn', type: 'button', text: t('challengeView.complete') });
       complete.addEventListener('click', () => onComplete?.(challenge));
-      const abandon = el('button', { class: 'btn btn--ghost', type: 'button', text: 'Снять' });
+      const abandon = el('button', { class: 'btn btn--ghost', type: 'button', text: t('challengeView.abandon') });
       abandon.addEventListener('click', () => onAbandon?.(challenge));
       wrap.append(complete, abandon);
     }
@@ -68,12 +69,15 @@ export function createHistoryView({ onComplete, onAbandon, onOpenGame }) {
     if (hiddenCount > 0) chips.push(el('span', { class: 'history-ach', text: `+${hiddenCount}` }));
 
     const meta = [
-      el('span', { text: formatDateTime(challenge.createdAt), title: new Date(challenge.createdAt).toLocaleString('ru-RU') }),
+      el('span', {
+        text: formatDateTime(challenge.createdAt),
+        title: new Date(challenge.createdAt).toLocaleString(getLocale()),
+      }),
       challenge.completedAt
-        ? el('span', { text: '· завершён ' + timeAgo(challenge.completedAt) })
+        ? el('span', { text: t('historyView.completed', { when: timeAgo(challenge.completedAt) }) })
         : null,
       options.length ? el('span', { text: '· ' + options.join(', ') }) : null,
-      expired ? el('span', { class: 'tag tag--hidden', text: 'таймер истёк' }) : null,
+      expired ? el('span', { class: 'tag tag--hidden', text: t('historyView.timerExpired') }) : null,
     ].filter(Boolean);
 
     return el(
@@ -113,8 +117,8 @@ export function createHistoryView({ onComplete, onAbandon, onOpenGame }) {
         list.replaceChildren(
           el('div', { class: 'empty-state' }, [
             el('div', { class: 'empty-state__icon', 'aria-hidden': 'true', text: '📜' }),
-            el('h3', { text: 'История пока пуста' }),
-            el('p', { text: 'Прокрути рулетку и прими первый вызов — он появится здесь.' }),
+            el('h3', { text: t('historyView.emptyTitle') }),
+            el('p', { text: t('historyView.emptyText') }),
           ]),
         );
         return;

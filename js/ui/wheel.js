@@ -1,5 +1,6 @@
 import { el, gameBadge, image, safeImageUrl } from '../core/dom.js';
 import { formatPercent } from '../core/format.js';
+import { t } from '../core/i18n.js';
 import { achievementName } from '../domain/achievements.js';
 
 function cell(achievement) {
@@ -23,8 +24,8 @@ function cell(achievement) {
   const meta = [];
   if (achievement?.gameName) meta.push(achievement.gameName);
   if (Number.isFinite(achievement?.percent)) meta.push(formatPercent(achievement.percent));
-  if (achievement?.hidden) meta.push('скрытое');
-  if (unlocked) meta.push('закрыто');
+  if (achievement?.hidden) meta.push(t('common.hidden'));
+  if (unlocked) meta.push(t('common.unlocked'));
 
   const node = el(
     'div',

@@ -1,4 +1,5 @@
 import { IMAGE_HOSTS, LIMITS } from '../config.js';
+import { t } from './i18n.js';
 
 export function $(selector, root = document) {
   return root.querySelector(selector);
@@ -86,7 +87,7 @@ export function image(src, alt, className, { lazy = true } = {}) {
 export function gameBadge(url, name, className = 'game-badge') {
   const box = el('span', {
     class: className,
-    title: name || 'Игра',
+    title: name || t('common.game'),
     'aria-hidden': 'true',
   });
   const safe = safeImageUrl(url);
@@ -100,11 +101,11 @@ export function gameBadge(url, name, className = 'game-badge') {
     });
     img.addEventListener('error', () => {
       img.remove();
-      box.textContent = initials(name || 'И', 1);
+      box.textContent = initials(name || t('common.game'), 1);
     });
     box.append(img);
   } else {
-    box.textContent = initials(name || 'И', 1);
+    box.textContent = initials(name || t('common.game'), 1);
   }
   return box;
 }

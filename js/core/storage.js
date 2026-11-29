@@ -1,4 +1,6 @@
 import { APP, LIMITS, STEAM } from '../config.js';
+import { formatCount } from './format.js';
+import { countForms, t } from './i18n.js';
 
 const USER_KEY = APP.storagePrefix + 'user';
 const SETTINGS_KEY = APP.storagePrefix + 'settings';
@@ -104,7 +106,7 @@ function sanitizeSession(raw) {
   return {
     steamid,
     source,
-    personaName: asText(raw.personaName, 80) || (source === 'demo' ? 'Demo Player' : 'Steam-профиль'),
+    personaName: asText(raw.personaName, 80) || (source === 'demo' ? 'Demo Player' : t('common.steamProfile')),
     avatar: safeIcon(raw.avatar),
     profileUrl: steamid ? STEAM.profileBase + steamid : '',
     loginAt: asNumber(raw.loginAt, Date.now()),
@@ -138,7 +140,7 @@ function sanitizeStats(raw) {
       const appid = asAppId(key);
       if (!appid || !value || typeof value !== 'object') continue;
       base.byGame[String(appid)] = {
-        name: asText(value.name, 200) || 'Игра',
+        name: asText(value.name, 200) || t('common.game'),
         spins: asNumber(value.spins, 0),
       };
     }
@@ -192,7 +194,7 @@ function sanitizeHistoryEntry(raw) {
   for (const item of achievements) {
     if (!item.appid || seenGames.has(item.appid)) continue;
     seenGames.add(item.appid);
-    uniqueGames.push({ appid: item.appid, name: item.gameName || 'Игра' });
+    uniqueGames.push({ appid: item.appid, name: item.gameName || t('common.game') });
   }
 
   const status = STATUSES.has(raw.status) ? raw.status : (raw.completed ? 'completed' : 'active');
@@ -207,8 +209,8 @@ function sanitizeHistoryEntry(raw) {
       (uniqueGames.length === 1
         ? uniqueGames[0].name
         : uniqueGames.length > 1
-          ? `${uniqueGames.length} игры`
-          : 'Игра'),
+          ? formatCount(uniqueGames.length, ...countForms('count.game'))
+          : t('common.game')),
     games: uniqueGames,
     mode: MODES.has(raw.mode) ? raw.mode : 'single',
     achievements,

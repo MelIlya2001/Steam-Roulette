@@ -1,13 +1,20 @@
 import { $, el, safeImageUrl, show, svgIcon } from '../core/dom.js';
 import { formatCount, formatPlaytime } from '../core/format.js';
+import { countForms, t } from '../core/i18n.js';
 import { GAME_FILTERS, WHEEL_STYLES } from '../config.js';
 import { createGacha } from './gacha.js';
 import { createRoundWheel } from './roundWheel.js';
 
 const SOURCE_LABELS = {
-  all: 'Все игры',
-  selected: 'Выбранные',
-  current: 'Все игры',
+  get all() {
+    return t('games.all');
+  },
+  get selected() {
+    return t('games.selected');
+  },
+  get current() {
+    return t('games.all');
+  },
 };
 
 const POOL_PREVIEW = 40;
@@ -98,12 +105,12 @@ export function createGamesView({
     gacha = null;
     gachaWrap.classList.add('is-failed');
     gachaStatus.hidden = false;
-    gachaStatus.textContent = 'Гачапон недоступен: браузер не поддерживает WebGL. Включили колесо.';
+    gachaStatus.textContent = t('gamesView.gachaFailed');
     if (wheelStyle === 'gacha') {
       wheelStyle = 'wheel';
       onStyleChange?.(wheelStyle);
     }
-    onNotice?.('Гачапон не запустился: браузер не поддерживает WebGL. Включили колесо.');
+    onNotice?.(t('gamesView.gachaFailedNotice'));
     if (error) console.warn('Games gacha unavailable', error);
     syncStyleControls();
     syncControls();
@@ -160,7 +167,7 @@ export function createGamesView({
     for (const button of styleGroup.querySelectorAll('button')) {
       const unavailable = button.dataset.style === 'gacha' && gachaFailed;
       button.disabled = spinning || unavailable;
-      button.title = unavailable ? 'Гачапон недоступен: браузер не поддерживает WebGL' : '';
+      button.title = unavailable ? t('gamesView.gachaUnavailable') : '';
     }
     collectionSelect.disabled = spinning;
     spinButton.disabled = spinning || games.length === 0;
@@ -168,7 +175,7 @@ export function createGamesView({
   }
 
   function renderCollections() {
-    const options = [el('option', { value: '', text: 'Коллекция…' })];
+    const options = [el('option', { value: '', text: t('gamesView.collection') })];
     for (const collection of collections) {
       options.push(
         el('option', {
@@ -204,10 +211,10 @@ export function createGamesView({
     const playtime = Number(game.playtime) || 0;
     const meta =
       Number(game.playtime2Weeks) > 0
-        ? 'Играли недавно'
+        ? t('gamesView.recentlyPlayed')
         : playtime > 0
           ? formatPlaytime(playtime)
-          : 'Ещё не запускалась';
+          : t('gamesView.notStarted');
 
     return el('div', { class: 'pool-item games-pool__item', title: game.name }, [
       iconBox,
@@ -223,19 +230,22 @@ export function createGamesView({
     for (const game of games.slice(0, POOL_PREVIEW)) fragment.append(poolItem(game));
     if (games.length > POOL_PREVIEW) {
       fragment.append(
-        el('p', { class: 'games-pool__more muted', text: `и ещё ${games.length - POOL_PREVIEW}…` }),
+        el('p', {
+          class: 'games-pool__more muted',
+          text: t('gamesView.andMore', { n: games.length - POOL_PREVIEW }),
+        }),
       );
     }
     if (games.length === 0) {
       fragment.append(
         el('div', { class: 'library-state' }, [
           el('span', { 'aria-hidden': 'true', text: '🕳️' }),
-          el('p', { text: 'В выбранном пуле нет игр.' }),
+          el('p', { text: t('gamesView.emptyPool') }),
         ]),
       );
     }
     poolList.replaceChildren(fragment);
-    poolCount.textContent = games.length ? `${games.length} в пуле` : '0';
+    poolCount.textContent = games.length ? t('gamesView.poolCount', { n: games.length }) : '0';
   }
 
   function syncStyleControls() {
@@ -260,8 +270,10 @@ export function createGamesView({
   function renderPool() {
     show(emptyState, games.length === 0);
     poolLabel.textContent = games.length
-      ? `${formatCount(games.length, 'игра', 'игры', 'игр')} в пуле`
-      : 'В пуле нет игр';
+      ? t('gamesView.poolLabel', {
+          games: formatCount(games.length, ...countForms('count.game')),
+        })
+      : t('gamesView.noPool');
     renderPoolList();
     syncStyleControls();
     syncControls();
@@ -275,14 +287,14 @@ export function createGamesView({
 
     const status =
       game.playtime === 0
-        ? 'Ещё не запускалась — отличный повод начать.'
+        ? t('gamesView.resultNew')
         : game.playtime2Weeks > 0
-          ? `В игре за две недели: ${formatPlaytime(game.playtime2Weeks)}.`
-          : `В игре уже ${formatPlaytime(game.playtime)}.`;
+          ? t('gamesView.result2Weeks', { time: formatPlaytime(game.playtime2Weeks) })
+          : t('gamesView.resultPlaytime', { time: formatPlaytime(game.playtime) });
 
     const openButton = el('button', { class: 'btn', type: 'button' }, [
       svgIcon('trophy'),
-      el('span', { text: 'К достижениям' }),
+      el('span', { text: t('gamesView.toAchievements') }),
     ]);
     openButton.addEventListener('click', () => onOpenGame?.(game));
 
@@ -300,7 +312,7 @@ export function createGamesView({
     return el('article', { class: 'games-result__card' }, [
       el('div', { class: 'games-result__media' }, [image]),
       el('div', { class: 'games-result__body' }, [
-        el('span', { class: 'eyebrow', text: 'Следующая игра' }),
+        el('span', { class: 'eyebrow', text: t('gamesView.resultEyebrow') }),
         el('h2', { text: game.name }),
         el('p', { class: 'games-result__meta', text: status }),
         el('div', { class: 'games-result__actions' }, [openButton, steamLink]),
@@ -334,7 +346,7 @@ export function createGamesView({
     const button = event.target.closest('button[data-style]');
     if (!button || spinning || button.disabled || button.dataset.style === wheelStyle) return;
     if (button.dataset.style === 'gacha' && gachaFailed) {
-      onNotice?.('Гачапон недоступен: браузер не поддерживает WebGL.');
+      onNotice?.(t('gamesView.gachaUnavailable'));
       return;
     }
     wheelStyle = button.dataset.style;
@@ -388,7 +400,7 @@ export function createGamesView({
           syncControls();
           onStyleChange?.(wheelStyle);
           ok = await roundWheel.animate(winner, pool);
-          if (ok) onNotice?.('Гачапон не смог прокрутиться — показали колесо.');
+          if (ok) onNotice?.(t('gamesView.gachaSpinFailed'));
         }
       } else {
         ok = await roundWheel.animate(winner, pool);

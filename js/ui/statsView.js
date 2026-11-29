@@ -4,6 +4,7 @@ import {
   formatDate,
   formatPlaytime,
 } from '../core/format.js';
+import { countForms, t } from '../core/i18n.js';
 import { MODE_LABELS } from '../config.js';
 import { SITE_ACHIEVEMENTS } from '../data/siteAchievements.js';
 
@@ -33,26 +34,38 @@ export function createStatsView() {
     const abandonRate = rate(stats.abandoned, stats.accepted);
 
     grid.replaceChildren(
-      statCard('Прокрутки', String(stats.spins), stats.firstSpinAt ? `с ${formatDate(stats.firstSpinAt)}` : 'пока ни одной'),
-      statCard('Принято вызовов', String(stats.accepted), `${conversion}% от прокруток`),
-      statCard('Выполнено', String(stats.completed), `винрейт ${winrate}%`),
-      statCard('Снято', String(stats.abandoned), `${abandonRate}% от принятых`),
       statCard(
-        'Минут на таймерах',
+        t('statsView.spins'),
+        String(stats.spins),
+        stats.firstSpinAt ? t('statsView.since', { date: formatDate(stats.firstSpinAt) }) : t('statsView.noneYet'),
+      ),
+      statCard(t('statsView.accepted'), String(stats.accepted), t('statsView.ofSpins', { n: conversion })),
+      statCard(t('statsView.completed'), String(stats.completed), t('statsView.winrate', { n: winrate })),
+      statCard(t('statsView.abandoned'), String(stats.abandoned), t('statsView.ofAccepted', { n: abandonRate })),
+      statCard(
+        t('statsView.timerMinutes'),
         String(stats.totalMinutes),
-        stats.totalMinutes >= 60 ? `≈ ${formatPlaytime(stats.totalMinutes)}` : 'таймеры не запускались',
+        stats.totalMinutes >= 60
+          ? t('statsView.approx', { time: formatPlaytime(stats.totalMinutes) })
+          : t('statsView.noTimers'),
       ),
       statCard(
-        'Игр в рулетке',
+        t('statsView.gamesInRoulette'),
         String(gameEntries.length),
-        gameEntries.length ? formatCount(gameEntries.length, 'игра', 'игры', 'игр') : 'выбери первую игру',
+        gameEntries.length
+          ? formatCount(gameEntries.length, ...countForms('count.game'))
+          : t('statsView.chooseFirstGame'),
       ),
       statCard(
-        'Хардкор',
+        t('statsView.hardcore'),
         String(stats.hardcoreCount),
-        stats.hardcoreCount ? 'принятых условий' : 'ни разу',
+        stats.hardcoreCount ? t('statsView.hardcoreAccepted') : t('statsView.never'),
       ),
-      statCard('Ачивки сайта', `${earnedSite}/${SITE_ACHIEVEMENTS.length}`, `${rate(earnedSite, SITE_ACHIEVEMENTS.length)}% прогресса`),
+      statCard(
+        t('statsView.siteAch'),
+        `${earnedSite}/${SITE_ACHIEVEMENTS.length}`,
+        t('statsView.progress', { n: rate(earnedSite, SITE_ACHIEVEMENTS.length) }),
+      ),
     );
 
     const modes = ['single', 'pack-all', 'pack-one'];
@@ -75,7 +88,7 @@ export function createStatsView() {
     const top = gameEntries
       .map(([appid, value]) => ({
         appid,
-        name: value?.name || 'Игра',
+        name: value?.name || t('common.game'),
         spins: Number(value?.spins) || 0,
       }))
       .filter((item) => item.spins > 0)
@@ -86,8 +99,8 @@ export function createStatsView() {
       topGames.replaceChildren(
         el('div', { class: 'empty-state' }, [
           el('div', { class: 'empty-state__icon', 'aria-hidden': 'true', text: '🎮' }),
-          el('h3', { text: 'Пока пусто' }),
-          el('p', { text: 'Прокрути рулетку хотя бы в одной игре — здесь появится рейтинг.' }),
+          el('h3', { text: t('statsView.topEmptyTitle') }),
+          el('p', { text: t('statsView.topEmptyText') }),
         ]),
       );
     } else {
@@ -99,7 +112,7 @@ export function createStatsView() {
             el('span', { class: 'top-game__name', text: item.name, title: item.name }),
             el('span', {
               class: 'top-game__value',
-              text: formatCount(item.spins, 'прокрутка', 'прокрутки', 'прокруток'),
+              text: formatCount(item.spins, ...countForms('count.spin')),
             }),
           ]),
         );

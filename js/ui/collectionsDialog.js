@@ -1,5 +1,6 @@
 import { $, el } from '../core/dom.js';
 import { formatCount } from '../core/format.js';
+import { countForms, t } from '../core/i18n.js';
 
 export function createCollectionsDialog({ onUse, onDelete, onCreate }) {
   const dialog = $('#collectionsDialog');
@@ -29,7 +30,7 @@ export function createCollectionsDialog({ onUse, onDelete, onCreate }) {
     const useButton = el('button', {
       class: 'btn btn--ghost',
       type: 'button',
-      text: active ? 'В пуле' : 'В пул',
+      text: active ? t('collectionsView.inPool') : t('collectionsView.toPool'),
     });
     useButton.disabled = active || count === 0;
     useButton.addEventListener('click', () => {
@@ -39,7 +40,7 @@ export function createCollectionsDialog({ onUse, onDelete, onCreate }) {
     const deleteButton = el('button', {
       class: 'btn btn--danger',
       type: 'button',
-      text: 'Удалить',
+      text: t('common.delete'),
     });
     deleteButton.addEventListener('click', () => {
       onDelete?.(collection.id);
@@ -55,8 +56,10 @@ export function createCollectionsDialog({ onUse, onDelete, onCreate }) {
             class: 'collection-item__meta',
             text:
               count === 0
-                ? 'Пустая коллекция'
-                : `${formatCount(count, 'игра', 'игры', 'игр')} · только на этом устройстве`,
+                ? t('collectionsView.emptyCollection')
+                : t('collectionsView.gamesLocal', {
+                    games: formatCount(count, ...countForms('count.game')),
+                  }),
           }),
         ]),
         el('div', { class: 'collection-item__actions' }, [useButton, deleteButton]),
@@ -69,13 +72,13 @@ export function createCollectionsDialog({ onUse, onDelete, onCreate }) {
     createButton.disabled = data.selectedCount === 0;
     createButton.title = data.selectedCount
       ? ''
-      : 'Сначала отметьте игры в библиотеке';
+      : t('collectionsView.selectFirst');
 
     if (!data.collections.length) {
       list.replaceChildren(
         el('div', { class: 'library-state' }, [
           el('span', { 'aria-hidden': 'true', text: '🗂️' }),
-          el('p', { text: 'Коллекций пока нет. Отметьте игры в библиотеке и создайте первую.' }),
+          el('p', { text: t('collectionsView.empty') }),
         ]),
       );
       return;
@@ -115,12 +118,12 @@ export function createCollectionsDialog({ onUse, onDelete, onCreate }) {
     event.preventDefault();
     const name = nameInput.value.trim();
     if (!name) {
-      setStatus('Введите название коллекции.');
+      setStatus(t('collectionsView.nameRequired'));
       nameInput.focus();
       return;
     }
     if (data.selectedCount === 0) {
-      setStatus('Сначала отметьте игры в библиотеке.');
+      setStatus(t('collectionsView.selectGames'));
       return;
     }
     const error = onCreate?.(name, data.selectedCount);

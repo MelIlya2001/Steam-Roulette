@@ -1,5 +1,6 @@
 import { $, el, gameBadge, safeImageUrl, svgIcon } from '../core/dom.js';
 import { formatDate, formatDuration } from '../core/format.js';
+import { t } from '../core/i18n.js';
 import { CHALLENGE_STATUS_LABELS, MODE_LABELS } from '../config.js';
 import { modeSummary } from '../domain/roulette.js';
 import { challengeGames, challengeKey, optionLabels, timerRemaining } from '../domain/challenges.js';
@@ -40,7 +41,10 @@ export function createChallengeView({ onCheck, onComplete, onAbandon, onOpenGame
       'span',
       {
         class: 'challenge-ach' + (done ? ' is-done' : ''),
-        title: [achievement.gameName, done ? achievement.name + ' — закрыто' : achievement.name]
+        title: [
+          achievement.gameName,
+          done ? achievement.name + ' — ' + t('challengeView.closed') : achievement.name,
+        ]
           .filter(Boolean)
           .join(' · '),
       },
@@ -67,7 +71,7 @@ export function createChallengeView({ onCheck, onComplete, onAbandon, onOpenGame
     const label = chip.querySelector('span:last-child');
     if (remaining <= 0) {
       chip.classList.add('is-expired');
-      if (label) label.textContent = 'Время вышло';
+      if (label) label.textContent = t('challengeView.timeUp');
       stopTimer();
       return;
     }
@@ -97,7 +101,7 @@ export function createChallengeView({ onCheck, onComplete, onAbandon, onOpenGame
       el('span', { class: 'chip chip--gold', text: CHALLENGE_STATUS_LABELS.active }),
       el('span', { class: 'chip chip--small', text: MODE_LABELS[challenge.mode] || MODE_LABELS.single }),
       ...options.map((label) => el('span', { class: 'tag', text: label })),
-      demo ? el('span', { class: 'chip chip--small chip--magenta', text: 'демо' }) : null,
+      demo ? el('span', { class: 'chip chip--small chip--magenta', text: t('challengeView.demo') }) : null,
     ].filter(Boolean);
 
     const achievements = el(
@@ -110,8 +114,8 @@ export function createChallengeView({ onCheck, onComplete, onAbandon, onOpenGame
     if (progress) {
       const text =
         challenge.mode === 'pack-one'
-          ? `Закрыто ${progress.achieved} из ${progress.total} — достаточно одного.`
-          : `Закрыто ${progress.achieved} из ${progress.total}.`;
+          ? t('challengeView.progressPackOne', { done: progress.achieved, total: progress.total })
+          : t('challengeView.progress', { done: progress.achieved, total: progress.total });
       progressLine = el('p', { class: 'challenge-progress', text });
     }
 
@@ -129,27 +133,27 @@ export function createChallengeView({ onCheck, onComplete, onAbandon, onOpenGame
 
     const checkButton = el(
       'button',
-      { class: 'btn btn--small', type: 'button', title: 'Спросить Steam, закрыты ли достижения' },
-      [svgIcon('refresh'), el('span', { text: 'Проверить' })],
+      { class: 'btn btn--small', type: 'button', title: t('challengeView.checkTitle') },
+      [svgIcon('refresh'), el('span', { text: t('challengeView.check') })],
     );
     checkButton.addEventListener('click', () => onCheck?.(challenge));
 
     const completeButton = el('button', {
       class: 'btn btn--ghost btn--small',
       type: 'button',
-      text: 'Выполнить',
+      text: t('challengeView.complete'),
     });
     completeButton.addEventListener('click', () => onComplete?.(challenge));
 
     const abandonButton = el('button', {
       class: 'btn btn--ghost btn--small',
       type: 'button',
-      text: 'Снять',
+      text: t('challengeView.abandon'),
     });
     abandonButton.addEventListener('click', () => onAbandon?.(challenge));
 
     const openButton = onOpenGame
-      ? el('button', { class: 'btn btn--ghost btn--small', type: 'button', text: 'К игре' })
+      ? el('button', { class: 'btn btn--ghost btn--small', type: 'button', text: t('challengeView.toGame') })
       : null;
     openButton?.addEventListener('click', () => onOpenGame?.(challenge));
 
@@ -162,7 +166,9 @@ export function createChallengeView({ onCheck, onComplete, onAbandon, onOpenGame
         gamesLine,
         el('p', {
           class: 'challenge-card__sub',
-          text: `${modeSummary(challenge.mode, challenge.achievements)} · принят ${formatDate(challenge.createdAt)}`,
+          text: `${modeSummary(challenge.mode, challenge.achievements)} · ${t('challengeView.accepted', {
+            date: formatDate(challenge.createdAt),
+          })}`,
         }),
         achievements,
         progressLine,
