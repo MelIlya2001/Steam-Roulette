@@ -319,6 +319,32 @@ main {
   height: 12px;
 }
 
+.footer__links .footer__support {
+  gap: 6px;
+  padding: 7px 13px;
+  border: 1px solid rgba(var(--accent-rgb), 0.42);
+  border-radius: var(--radius-pill);
+  background: rgba(var(--accent-rgb), 0.12);
+  color: #ffd7ea;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.2;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s var(--ease-out);
+}
+
+.footer__links .footer__support:hover {
+  border-color: rgba(var(--accent-rgb), 0.78);
+  background: rgba(var(--accent-rgb), 0.22);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.footer__links .footer__support .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--pink);
+}
+
 .toast-stack {
   position: fixed;
   right: 20px;
@@ -405,6 +431,11 @@ main {
   .footer__inner {
     flex-direction: column;
     text-align: center;
+  }
+
+  .footer__links {
+    justify-content: center;
+    gap: 12px;
   }
 
   .footer__note {

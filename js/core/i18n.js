@@ -236,6 +236,8 @@ const DICT = {
     'footer.local': 'Все личные данные хранятся в этом браузере',
     'footer.steamApi': 'Steam Web API',
     'footer.privacy': 'Приватность Steam',
+    'footer.support': 'Поддержать автора',
+    'footer.supportAria': 'Поддержать автора на Boosty (откроется в новой вкладке)',
     'bridge.title': 'Изолированный Steam API мост',
 
     /* ---------- result dialog ---------- */
@@ -951,6 +953,8 @@ const DICT = {
     'footer.local': 'All personal data stays in this browser',
     'footer.steamApi': 'Steam Web API',
     'footer.privacy': 'Steam privacy',
+    'footer.support': 'Support the author',
+    'footer.supportAria': 'Support the author on Boosty (opens in a new tab)',
     'bridge.title': 'Isolated Steam API bridge',
 
     /* ---------- result dialog ---------- */

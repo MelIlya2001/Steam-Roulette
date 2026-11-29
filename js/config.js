@@ -6,7 +6,7 @@ import { t } from './core/i18n.js';
  */
 export const APP = {
   name: 'Steam Roulette',
-  version: '2.5.0',
+  version: '2.5.1',
   /** Префикс ключей localStorage/sessionStorage. Меняется вместе с версией схемы данных. */
   storagePrefix: 'sr.v2.',
   demoEnabled: true,
